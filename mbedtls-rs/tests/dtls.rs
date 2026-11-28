@@ -89,6 +89,8 @@ struct Faults {
     lose: usize,
     /// How many sends return `Pending` once, before they can send.
     stall: usize,
+    /// Whether an empty datagram goes ahead of each one.
+    empty: bool,
 }
 
 /// One end of an in-memory datagram link.
@@ -153,6 +155,10 @@ impl Datagram for Endpoint {
         }
 
         let mut outgoing = self.outgoing.borrow_mut();
+
+        if self.faults.empty {
+            outgoing.datagrams.push_back(Vec::new());
+        }
 
         if outgoing.first.is_none() {
             outgoing.first = data.get(MESSAGE_TYPE).copied();
@@ -494,6 +500,17 @@ fn retransmits_a_lost_flight() {
 
     let faults = Faults {
         lose: 1,
+        ..Faults::default()
+    };
+
+    assert_eq!(ping_pong(&client, &server, faults).unwrap(), b"pong");
+}
+
+#[test]
+fn ignores_empty_datagrams() {
+    let (client, server) = certificate_configs();
+    let faults = Faults {
+        empty: true,
         ..Faults::default()
     };
 
