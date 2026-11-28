@@ -45,6 +45,10 @@ pub trait Datagram: ErrorType {
     fn readable(&mut self) -> impl Future<Output = Result<(), Self::Error>>;
 
     /// Receive one datagram into `buf`, and return its length.
+    ///
+    /// If the transport is closed, return an error. Do not return `Ok(0)` for
+    /// that: the session treats `Ok(0)` as an empty datagram, ignores it, and
+    /// keeps waiting for the next one.
     fn recv(&mut self, buf: &mut [u8]) -> impl Future<Output = Result<usize, Self::Error>>;
 
     /// Send `data` as one datagram.
@@ -672,15 +676,18 @@ unsafe extern "C" fn bio_recv<T: Datagram>(
     let mut recv = pin!(call.io.recv(buf));
 
     match recv.as_mut().poll(call.cx) {
+        // MbedTLS takes 0 for the end of the session, which a datagram
+        // transport does not have: drop the empty datagram, and wait for the
+        // next one.
+        Poll::Ready(Ok(0)) | Poll::Pending => {
+            call.wait = Wait::Readable;
+            MBEDTLS_ERR_SSL_WANT_READ
+        }
         Poll::Ready(Ok(len)) => len as c_int,
         Poll::Ready(Err(e)) => {
             call.error = Some(e.kind());
             // The session reports `call.error` instead.
             MBEDTLS_ERR_SSL_INTERNAL_ERROR
-        }
-        Poll::Pending => {
-            call.wait = Wait::Readable;
-            MBEDTLS_ERR_SSL_WANT_READ
         }
     }
 }
