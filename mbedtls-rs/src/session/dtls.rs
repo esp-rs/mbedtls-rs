@@ -46,7 +46,9 @@ pub trait Datagram: ErrorType {
 
     /// Receive one datagram into `buf`, and return its length.
     ///
-    /// The session drops empty datagrams.
+    /// If the transport is closed, return an error. Do not return `Ok(0)` for
+    /// that: the session treats `Ok(0)` as an empty datagram, ignores it, and
+    /// keeps waiting for the next one.
     fn recv(&mut self, buf: &mut [u8]) -> impl Future<Output = Result<usize, Self::Error>>;
 
     /// Send `data` as one datagram.
