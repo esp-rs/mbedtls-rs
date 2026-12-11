@@ -74,7 +74,8 @@ impl Drop for ServerName {
 /// captured, and [`Session::connect_with_session`] refuses to resume it against
 /// a different server name (see that method). A session captured without a
 /// server name carries no peer binding and may only be resumed into an equally
-/// nameless session.
+/// nameless session. A session captured after [`Session::skip_server_name`]
+/// may only be resumed into a session that also skipped the server name.
 pub struct SavedSession {
     pub(crate) mbedtls_session: MBox<mbedtls_ssl_session>,
     /// The server name the originating session was configured with, used to
@@ -89,6 +90,11 @@ pub struct SavedSession {
 /// verifying B's certificate. We enforce the binding in the wrapper for both TLS
 /// 1.2 and 1.3 (1.3 also checks in C). `None`/`Some` are treated as distinct, so
 /// a nameless saved session only resumes into a nameless session.
+///
+/// After `mbedtls_ssl_set_hostname(ssl, NULL)` (see
+/// [`Session::skip_server_name`]), MbedTLS stores a static empty string as the
+/// hostname. [`set_hostname`] rejects an empty name, so an empty hostname here
+/// always means a skipped server name, and binds only to a skipped server name.
 pub(crate) fn check_saved_session_server_name(
     saved: &Option<ServerName>,
     current: *const c_char,
@@ -97,8 +103,9 @@ pub(crate) fn check_saved_session_server_name(
         None
     } else {
         // SAFETY: a non-null hostname pointer read from `mbedtls_ssl_context`
-        // is a heap-allocated, nul-terminated string owned by the SSL context.
-        // The borrow only lives for the synchronous byte comparison below.
+        // is a nul-terminated string owned by the SSL context (heap-allocated,
+        // or MbedTLS's static empty string for a skipped server name). The
+        // borrow only lives for the synchronous byte comparison below.
         Some(unsafe { CStr::from_ptr(current) }.to_bytes_with_nul())
     };
     let saved_bytes = saved.as_ref().map(|n| n.as_bytes());
@@ -110,6 +117,27 @@ pub(crate) fn check_saved_session_server_name(
             MBEDTLS_ERR_SSL_BAD_INPUT_DATA,
         )))
     }
+}
+
+/// Set the name that the client sends in SNI and verifies in the server's
+/// certificate. `None` sends no SNI and skips the name check
+/// (`mbedtls_ssl_set_hostname` with `NULL`).
+///
+/// An empty name is rejected: RFC 6066 does not allow an empty SNI, no
+/// certificate matches it, and [`check_saved_session_server_name`] reads an
+/// empty hostname as a skipped server name.
+fn set_hostname(ssl: &mut mbedtls_ssl_context, name: Option<&CStr>) -> Result<(), MbedtlsError> {
+    let name = match name {
+        Some(name) if name.is_empty() => {
+            return Err(MbedtlsError::new(MBEDTLS_ERR_SSL_BAD_INPUT_DATA))
+        }
+        Some(name) => name.as_ptr(),
+        None => core::ptr::null(),
+    };
+
+    merr!(unsafe { mbedtls_ssl_set_hostname(ssl, name) })?;
+
+    Ok(())
 }
 
 /// Certificate verification mode used for a session
@@ -359,6 +387,9 @@ pub struct ClientSessionConfig<'a> {
     pub authentication: Option<Authentication<'a>>,
     /// The server name to verify in the certificate provided by the server
     /// Optional, because it can also be provided later
+    ///
+    /// An empty name is rejected. For a server reached by its IP address, see
+    /// [`Session::skip_server_name`].
     pub server_name: Option<&'a CStr>,
     /// Certificate verification mode. Can be overriden.
     /// By default, [AuthMode::Required] will be used
@@ -967,7 +998,7 @@ impl<'a> SessionState<'a> {
 
         if let SessionConfig::Client(conf) = conf {
             if let Some(name) = conf.server_name {
-                merr!(unsafe { mbedtls_ssl_set_hostname(&mut *ssl_context, name.as_ptr()) })?;
+                set_hostname(&mut ssl_context, Some(name))?;
             }
             // SNI is still sent (`set_hostname` above), but the verify callback
             // clears the leaf certificate's CN/SAN mismatch flag. The rest of the
