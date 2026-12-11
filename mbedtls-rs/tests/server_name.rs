@@ -6,16 +6,21 @@
 
 use core::convert::Infallible;
 use core::ffi::CStr;
+use core::future::Future;
+use core::pin::pin;
+use core::task::{Context, Poll, Waker};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::sync::mpsc::channel;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use mbedtls_rs::blocking::io::{ErrorKind, ErrorType, Read, Write};
 use mbedtls_rs::blocking::Session;
+use mbedtls_rs::io::{Read as AsyncRead, Write as AsyncWrite};
 use mbedtls_rs::sys::{
     MbedtlsError, MBEDTLS_ERR_SSL_BAD_INPUT_DATA,
     MBEDTLS_ERR_SSL_CERTIFICATE_VERIFICATION_WITHOUT_HOSTNAME,
 };
+use mbedtls_rs::Session as AsyncSession;
 use mbedtls_rs::{
     Certificate, ClientSessionConfig, Credentials, PrivateKey, SavedSession, ServerSessionConfig,
     SessionConfig, SessionError, Tls, TlsReference, TlsVersion, X509,
@@ -130,6 +135,23 @@ impl Write for TcpEndpoint {
     }
 }
 
+// The async traits block in place, see `block_on`.
+impl AsyncRead for TcpEndpoint {
+    async fn read(&mut self, buffer: &mut [u8]) -> Result<usize, Self::Error> {
+        Read::read(self, buffer)
+    }
+}
+
+impl AsyncWrite for TcpEndpoint {
+    async fn write(&mut self, buffer: &[u8]) -> Result<usize, Self::Error> {
+        Write::write(self, buffer)
+    }
+
+    async fn flush(&mut self) -> Result<(), Self::Error> {
+        Write::flush(self)
+    }
+}
+
 fn bad_input_data() -> SessionError {
     SessionError::MbedTls(MbedtlsError::new(MBEDTLS_ERR_SSL_BAD_INPUT_DATA))
 }
@@ -163,14 +185,36 @@ struct Outcome {
     saved: Option<SavedSession>,
 }
 
-/// Runs a real handshake of a client against the fixture server and echoes a
-/// payload. The client has `server_name` in its configuration, then calls
-/// `skip_server_name` if `skip` is true, and resumes `resume` if given.
+/// Runs a real handshake of a blocking client against the fixture server and
+/// echoes a payload. The client has `server_name` in its configuration, then
+/// calls `skip_server_name` if `skip` is true, and resumes `resume` if given.
 fn handshake(
     server_name: Option<&'static CStr>,
     skip: bool,
     resume: Option<&SavedSession>,
 ) -> Outcome {
+    with_server(|tls_reference, address| client(tls_reference, address, server_name, skip, resume))
+}
+
+/// As [`handshake`], with an async client.
+fn async_handshake(
+    server_name: Option<&'static CStr>,
+    skip: bool,
+    resume: Option<&SavedSession>,
+) -> Outcome {
+    with_server(|tls_reference, address| {
+        block_on(async_client(
+            tls_reference,
+            address,
+            server_name,
+            skip,
+            resume,
+        ))
+    })
+}
+
+/// Runs the fixture server for one connection, and `client` against it.
+fn with_server<R>(client: impl FnOnce(TlsReference<'_>, SocketAddr) -> R) -> R {
     let _serial = serialize_tls_lifetimes();
     let mut rng = StdRng;
     // SAFETY: `rng` is declared before `tls`, and every session and `tls` are
@@ -199,7 +243,7 @@ fn handshake(
             let _ = client_done_receiver.recv();
         });
 
-        let outcome = client(tls_reference, address, server_name, skip, resume);
+        let outcome = client(tls_reference, address);
         drop(client_done_sender);
         server.join().unwrap();
         outcome
@@ -238,6 +282,55 @@ fn client(
         result,
         written: core::mem::take(&mut session.stream().written),
         saved,
+    }
+}
+
+async fn async_client(
+    tls_reference: TlsReference<'_>,
+    address: SocketAddr,
+    server_name: Option<&'static CStr>,
+    skip: bool,
+    resume: Option<&SavedSession>,
+) -> Outcome {
+    let stream = TcpStream::connect(address).unwrap();
+    let config = client_config(server_name);
+    let mut session = AsyncSession::new(tls_reference, TcpEndpoint::new(stream), &config).unwrap();
+    if skip {
+        session.skip_server_name().unwrap();
+    }
+
+    let result = match resume {
+        Some(saved) => session.connect_with_session(saved).await,
+        None => session.connect().await,
+    };
+    let mut saved = None;
+    if result.is_ok() {
+        // The server name cannot change after the handshake.
+        assert_eq!(session.skip_server_name(), Err(bad_input_data()));
+        saved = Some(session.save().unwrap());
+        session.write_all(PAYLOAD).await.unwrap();
+        let mut echoed = [0; PAYLOAD.len()];
+        session.read_exact(&mut echoed).await.unwrap();
+        assert_eq!(echoed, PAYLOAD);
+        session.close().await.unwrap();
+    }
+
+    Outcome {
+        result,
+        written: core::mem::take(&mut session.stream().written),
+        saved,
+    }
+}
+
+/// Polls `future` until it completes. The test stream blocks in place of
+/// returning `Poll::Pending`, so no waker is needed.
+fn block_on<F: Future>(future: F) -> F::Output {
+    let mut future = pin!(future);
+    let mut context = Context::from_waker(Waker::noop());
+    loop {
+        if let Poll::Ready(output) = future.as_mut().poll(&mut context) {
+            return output;
+        }
     }
 }
 
@@ -332,5 +425,22 @@ fn skipped_server_name_binds_a_saved_session() {
     );
 
     let resumed = handshake(Some(SERVER_NAME), true, Some(&skipped));
+    assert_eq!(resumed.result, Ok(()));
+}
+
+/// The async session: `skip_server_name` before the handshake removes the
+/// name from the ClientHello, and is rejected after the handshake. The saved
+/// session stays bound to the skipped server name.
+#[test]
+fn async_skipped_server_name_is_not_sent_and_binds_a_saved_session() {
+    let outcome = async_handshake(Some(SERVER_NAME), true, None);
+    assert_eq!(outcome.result, Ok(()));
+    assert!(!contains(&outcome.written, SERVER_NAME.to_bytes()));
+    let skipped = outcome.saved.unwrap();
+
+    let named = async_handshake(Some(SERVER_NAME), false, Some(&skipped));
+    assert_eq!(named.result, Err(bad_input_data()));
+
+    let resumed = async_handshake(Some(SERVER_NAME), true, Some(&skipped));
     assert_eq!(resumed.result, Ok(()));
 }
