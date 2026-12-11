@@ -144,18 +144,40 @@ where
     /// session would otherwise be bound to a name that was not used to negotiate
     /// it.
     ///
+    /// An empty name is rejected.
+    ///
     /// # Arguments
     /// - `server_name`: The server name as a C string
     pub fn set_server_name(&mut self, server_name: &CStr) -> Result<(), SessionError> {
+        self.set_hostname(Some(server_name))
+    }
+
+    /// Send no server name: the client sends no SNI, and MbedTLS does not
+    /// verify the name in the server's certificate (`mbedtls_ssl_set_hostname`
+    /// with `NULL`). The rest of the certificate chain is still verified.
+    ///
+    /// Use this for a server reached by its IP address, which RFC 6066 does not
+    /// allow in SNI. Then verify the identity of the server in some other way,
+    /// for example its `iPAddress` subject alternative name in a
+    /// [`VerifyCallback`](crate::VerifyCallback). Without a server name and
+    /// without this call, a client with [`AuthMode::Required`](crate::AuthMode::Required)
+    /// fails the handshake.
+    ///
+    /// A session saved after this call can only be resumed into a session that
+    /// also skipped the server name. Must be called before the handshake, as
+    /// [`Session::set_server_name`].
+    pub fn skip_server_name(&mut self) -> Result<(), SessionError> {
+        self.set_hostname(None)
+    }
+
+    fn set_hostname(&mut self, server_name: Option<&CStr>) -> Result<(), SessionError> {
         if self.connected {
             return Err(SessionError::MbedTls(MbedtlsError::new(
                 MBEDTLS_ERR_SSL_BAD_INPUT_DATA,
             )));
         }
 
-        merr!(unsafe {
-            mbedtls_ssl_set_hostname(&mut *self.state.ssl_context, server_name.as_ptr())
-        })?;
+        super::set_hostname(&mut self.state.ssl_context, server_name)?;
 
         Ok(())
     }
@@ -384,8 +406,9 @@ where
             None
         } else {
             // SAFETY: a non-null hostname pointer on `mbedtls_ssl_context` is a
-            // heap-allocated, nul-terminated string owned by the SSL context;
-            // we only borrow it long enough to copy its bytes.
+            // nul-terminated string owned by the SSL context (heap-allocated, or
+            // MbedTLS's static empty string for a skipped server name); we only
+            // borrow it long enough to copy its bytes.
             let cstr = unsafe { CStr::from_ptr(hostname_ptr) };
             Some(
                 ServerName::from_cstr(cstr)
