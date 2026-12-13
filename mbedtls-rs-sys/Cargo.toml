@@ -286,9 +286,7 @@ critical-section = { workspace = true, features = ["std"] }
 anyhow = { workspace = true, default-features = true }
 bindgen = { workspace = true, default-features = true }
 enumset = { workspace = true, default-features = true }
-env_logger = { workspace = true, default-features = true }
 log = { workspace = true, default-features = true }
 cmake = { workspace = true, default-features = true }
 cc = { workspace = true, default-features = true }
-fs_extra = { workspace = true, default-features = true }
 embuild = { workspace = true, default-features = true }

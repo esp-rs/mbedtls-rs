@@ -34,8 +34,6 @@ use mbedtls_rs::Tls;
 use mbedtls_rs_sys_esp::wall_clock::EspRtcWallClock;
 use mbedtls_rs_sys_esp::EspAccel;
 
-use esp_metadata_generated::memory_range;
-
 use esp_radio as _;
 #[cfg(not(feature = "esp32c5"))]
 use esp_radio::wifi::scan::ScanConfig;
@@ -68,8 +66,7 @@ macro_rules! mk_static {
     }};
 }
 
-pub const RECLAIMED_RAM: usize =
-    memory_range!("DRAM2_UNINIT").end - memory_range!("DRAM2_UNINIT").start;
+pub const RECLAIMED_RAM: usize = esp_bootloader_esp_idf::RECLAIMED_MEMORY_SIZE;
 
 esp_bootloader_esp_idf::esp_app_desc!();
 
@@ -121,7 +118,7 @@ pub async fn bootstrap_stack<const SOCKETS: usize>(
         esp_hal::init(esp_hal::Config::default().with_cpu_clock(esp_hal::clock::CpuClock::max()));
 
     let timg0 = TimerGroup::new(peripherals.TIMG0);
-    esp_rtos::start(timg0.timer0, peripherals.FROM_CPU_INTR0);
+    esp_rtos::start(timg0.timer0);
 
     // Create static Embassy timer and "hook it" to mbedtls
     let timer = mk_static!(EmbassyTimer, EmbassyTimer);
@@ -161,7 +158,12 @@ pub async fn bootstrap_stack<const SOCKETS: usize>(
     ))]
     let accel = accel.with_ecc(peripherals.ECC);
 
-    let _trng_source = TrngSource::new(peripherals.RNG, peripherals.ADC1);
+    let _trng_source = TrngSource::new(
+        peripherals.RNG,
+        peripherals.ADC1,
+        #[cfg(feature = "esp32")]
+        peripherals.I2S0,
+    );
 
     let trng = mk_static!(Trng, Trng::try_new().unwrap());
 

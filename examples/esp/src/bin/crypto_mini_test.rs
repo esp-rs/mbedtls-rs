@@ -12,8 +12,6 @@ use esp_hal::ram;
 use esp_hal::sha::ShaBackend;
 use esp_hal::timer::timg::TimerGroup;
 
-use esp_metadata_generated::memory_range;
-
 use log::{error, info};
 
 use tinyrlibc as _;
@@ -22,8 +20,7 @@ extern crate alloc;
 
 const HEAP_SIZE: usize = 140 * 1024;
 
-const RECLAIMED_RAM: usize =
-    memory_range!("DRAM2_UNINIT").end - memory_range!("DRAM2_UNINIT").start;
+const RECLAIMED_RAM: usize = esp_bootloader_esp_idf::RECLAIMED_MEMORY_SIZE;
 
 esp_bootloader_esp_idf::esp_app_desc!();
 
@@ -39,7 +36,7 @@ async fn main(_s: Spawner) {
     let peripherals = esp_hal::init(esp_hal::Config::default());
 
     let timg0 = TimerGroup::new(peripherals.TIMG0);
-    esp_rtos::start(timg0.timer0, peripherals.FROM_CPU_INTR0);
+    esp_rtos::start(timg0.timer0);
 
     let mut sha = ShaBackend::new(peripherals.SHA);
     let _sha_backend = sha.start();

@@ -48,6 +48,10 @@ compile_error!(
      esp32c5, esp32c6, esp32h2, esp32s2, esp32s3"
 );
 
+// The chip features enable `time` for the wall clock, which is compiled only with its hook
+#[cfg(feature = "time")]
+use time as _;
+
 #[cfg(all(feature = "esp-hal", not(feature = "esp32c2"), mbedtls_hook = "aes"))]
 pub mod aes;
 #[cfg(feature = "esp-hal")]
@@ -216,10 +220,9 @@ impl<'d> EspAccel<'d> {
         feature = "esp32h2"
     ))]
     pub fn with_ecc(mut self, ecc: esp_hal::peripherals::ECC<'d>) -> Self {
-        self.ecc = Some(esp_hal::ecc::EccBackend::new(
-            ecc,
-            esp_hal::ecc::Config::default(),
-        ));
+        // The default configuration is accepted on every chip
+        self.ecc =
+            Some(esp_hal::ecc::EccBackend::new(ecc, esp_hal::ecc::Config::default()).unwrap());
         self
     }
 

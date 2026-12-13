@@ -1,5 +1,9 @@
 //! Configuration checks for the SNI feature mapping.
 
+#[allow(
+    dead_code,
+    reason = "Loaded for gen/features.rs, which uses only part of it"
+)]
 #[path = "../gen/config.rs"]
 mod config;
 #[path = "../gen/features.rs"]
