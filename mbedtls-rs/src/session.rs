@@ -408,6 +408,10 @@ pub struct ClientSessionConfig<'a> {
     /// the server certificate does not match the hostname used to reach the
     /// server (e.g. pinned or self-signed certificates served behind a
     /// different domain).
+    ///
+    /// Without `server_name`, the handshake fails with
+    /// `MBEDTLS_ERR_SSL_CERTIFICATE_VERIFICATION_WITHOUT_HOSTNAME`. For a server
+    /// reached by its IP address, see [`Session::skip_server_name`].
     pub skip_hostname_verification: bool,
     /// Ordered key-exchange groups to offer. `None` keeps Mbed TLS's defaults.
     pub key_exchange_groups: Option<&'a [TlsGroup]>,

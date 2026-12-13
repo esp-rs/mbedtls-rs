@@ -159,9 +159,11 @@ where
     /// Use this for a server reached by its IP address, which RFC 6066 does not
     /// allow in SNI. Then verify the identity of the server in some other way,
     /// for example its `iPAddress` subject alternative name in a
-    /// [`VerifyCallback`](crate::VerifyCallback). Without a server name and
-    /// without this call, a client with [`AuthMode::Required`](crate::AuthMode::Required)
-    /// fails the handshake.
+    /// [`VerifyCallback`](crate::VerifyCallback). Or give the IP address to
+    /// [`Session::set_server_name`]: MbedTLS matches it against the `iPAddress`
+    /// subject alternative name, but the client then sends the IP address in
+    /// SNI. Without a server name and without this call, a client with
+    /// [`AuthMode::Required`](crate::AuthMode::Required) fails the handshake.
     ///
     /// A session saved after this call can only be resumed into a session that
     /// also skipped the server name. Must be called before the handshake, as

@@ -6,8 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
-* Add `Session::skip_server_name` (async and blocking): the client sends no SNI, and MbedTLS does not verify the name in the server's certificate, for a server reached by its IP address. A session saved after it can only be resumed into a session that also skipped the server name
-* `Session::set_server_name` and `ClientSessionConfig::server_name` reject an empty name with `MBEDTLS_ERR_SSL_BAD_INPUT_DATA`
+* Add `Session::skip_server_name`: no SNI and no server name check. `Session::set_server_name` and `ClientSessionConfig::server_name` now reject an empty name
 
 ## [0.4.0] - 2026-11-27
 * Update MSRV to 1.86, as in `mbedtls-rs-sys`
