@@ -19,7 +19,6 @@ use esp_backtrace as _;
 use esp_hal::ram;
 use esp_hal::timer::timg::TimerGroup;
 
-use esp_metadata_generated::memory_range;
 use mbedtls_rs::sys::self_test::MbedtlsSelfTest;
 use mbedtls_rs_sys_esp::EspAccel;
 
@@ -33,8 +32,7 @@ extern crate alloc;
 
 const HEAP_SIZE: usize = 140 * 1024;
 
-const RECLAIMED_RAM: usize =
-    memory_range!("DRAM2_UNINIT").end - memory_range!("DRAM2_UNINIT").start;
+const RECLAIMED_RAM: usize = esp_bootloader_esp_idf::RECLAIMED_MEMORY_SIZE;
 
 esp_bootloader_esp_idf::esp_app_desc!();
 
@@ -56,7 +54,7 @@ async fn main(_s: Spawner) {
     });
 
     let timg0 = TimerGroup::new(peripherals.TIMG0);
-    esp_rtos::start(timg0.timer0, peripherals.FROM_CPU_INTR0);
+    esp_rtos::start(timg0.timer0);
 
     let mut sw_cycles = [0; 20];
     let mut hw_cycles = [0; 20];

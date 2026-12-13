@@ -4,7 +4,7 @@ version = "0.1.0"
 authors = ["bjoernQ <bjoern.quentin@mobile-j.de>"]
 edition = "2021"
 license = "MIT OR Apache-2.0"
-rust-version = "1.95"
+rust-version = "1.100"
 
  # For some reason, opt-level "z" or "s" results in a much smaller HW accel
 [profile.release.package.esp-hal]
@@ -22,29 +22,16 @@ debug = true
 lto = "fat"
 opt-level = "z"
 
-# The released `esp-radio` 1.0.0-beta.0 is still built against `esp-hal` 1.1 / `esp-rtos` 0.3,
-# while `mbedtls-rs` needs `esp-hal` 1.2; esp-hal `main` has the whole family on `esp-hal` 1.2.
-# Drop once an `esp-radio` compatible with `esp-hal` 1.2 is released.
-[patch.crates-io]
-esp-hal = { git = "https://github.com/esp-rs/esp-hal", rev = "0fed45c84c0723ed4e0b7d19c7f3078ed79090c6" }
-esp-rtos = { git = "https://github.com/esp-rs/esp-hal", rev = "0fed45c84c0723ed4e0b7d19c7f3078ed79090c6" }
-esp-alloc = { git = "https://github.com/esp-rs/esp-hal", rev = "0fed45c84c0723ed4e0b7d19c7f3078ed79090c6" }
-esp-backtrace = { git = "https://github.com/esp-rs/esp-hal", rev = "0fed45c84c0723ed4e0b7d19c7f3078ed79090c6" }
-esp-println = { git = "https://github.com/esp-rs/esp-hal", rev = "0fed45c84c0723ed4e0b7d19c7f3078ed79090c6" }
-esp-radio = { git = "https://github.com/esp-rs/esp-hal", rev = "0fed45c84c0723ed4e0b7d19c7f3078ed79090c6" }
-esp-bootloader-esp-idf = { git = "https://github.com/esp-rs/esp-hal", rev = "0fed45c84c0723ed4e0b7d19c7f3078ed79090c6" }
-esp-metadata-generated = { git = "https://github.com/esp-rs/esp-hal", rev = "0fed45c84c0723ed4e0b7d19c7f3078ed79090c6" }
-
 [features]
 default = ["esp32c6"]
-esp32 = ["esp-rtos/esp32", "esp-hal/esp32", "esp-backtrace/esp32", "esp-println/esp32", "esp-radio/esp32", "esp-bootloader-esp-idf/esp32", "esp-metadata-generated/esp32", "mbedtls-rs-sys-esp/esp32", "mbedtls-rs/embassy-time"]
-esp32c2 = ["esp-rtos/esp32c2", "esp-hal/esp32c2", "esp-backtrace/esp32c2", "esp-println/esp32c2", "esp-radio/esp32c2", "esp-bootloader-esp-idf/esp32c2", "esp-metadata-generated/esp32c2", "mbedtls-rs-sys-esp/esp32c2", "mbedtls-rs/embassy-time"]
-esp32c3 = ["esp-rtos/esp32c3", "esp-hal/esp32c3", "esp-backtrace/esp32c3", "esp-println/esp32c3", "esp-radio/esp32c3", "esp-bootloader-esp-idf/esp32c3", "esp-metadata-generated/esp32c3", "mbedtls-rs-sys-esp/esp32c3", "mbedtls-rs/embassy-time"]
-esp32c5 = ["esp-rtos/esp32c5", "esp-hal/esp32c5", "esp-backtrace/esp32c5", "esp-println/esp32c5", "esp-radio/esp32c5", "esp-bootloader-esp-idf/esp32c5", "esp-metadata-generated/esp32c5", "mbedtls-rs-sys-esp/esp32c5", "mbedtls-rs/embassy-time"]
-esp32c6 = ["esp-rtos/esp32c6", "esp-hal/esp32c6", "esp-backtrace/esp32c6", "esp-println/esp32c6", "esp-radio/esp32c6", "esp-bootloader-esp-idf/esp32c6", "esp-metadata-generated/esp32c6", "mbedtls-rs-sys-esp/esp32c6", "mbedtls-rs/embassy-time"]
-esp32h2 = ["esp-rtos/esp32h2", "esp-hal/esp32h2", "esp-backtrace/esp32h2", "esp-println/esp32h2", "esp-radio/esp32h2", "esp-bootloader-esp-idf/esp32h2", "esp-metadata-generated/esp32h2", "mbedtls-rs-sys-esp/esp32h2", "mbedtls-rs/embassy-time"]
-esp32s2 = ["esp-rtos/esp32s2", "esp-hal/esp32s2", "esp-backtrace/esp32s2", "esp-println/esp32s2", "esp-radio/esp32s2", "esp-bootloader-esp-idf/esp32s2", "esp-metadata-generated/esp32s2", "mbedtls-rs-sys-esp/esp32s2", "mbedtls-rs/embassy-time"]
-esp32s3 = ["esp-rtos/esp32s3", "esp-hal/esp32s3", "esp-backtrace/esp32s3", "esp-println/esp32s3", "esp-radio/esp32s3", "esp-bootloader-esp-idf/esp32s3", "esp-metadata-generated/esp32s3", "mbedtls-rs-sys-esp/esp32s3", "mbedtls-rs/embassy-time"]
+esp32 = ["esp-rtos/esp32", "esp-hal/esp32", "esp-backtrace/esp32", "esp-println/esp32", "esp-radio/esp32", "esp-bootloader-esp-idf/esp32", "mbedtls-rs-sys-esp/esp32", "mbedtls-rs/embassy-time"]
+esp32c2 = ["esp-rtos/esp32c2", "esp-hal/esp32c2", "esp-backtrace/esp32c2", "esp-println/esp32c2", "esp-radio/esp32c2", "esp-bootloader-esp-idf/esp32c2", "mbedtls-rs-sys-esp/esp32c2", "mbedtls-rs/embassy-time"]
+esp32c3 = ["esp-rtos/esp32c3", "esp-hal/esp32c3", "esp-backtrace/esp32c3", "esp-println/esp32c3", "esp-radio/esp32c3", "esp-bootloader-esp-idf/esp32c3", "mbedtls-rs-sys-esp/esp32c3", "mbedtls-rs/embassy-time"]
+esp32c5 = ["esp-rtos/esp32c5", "esp-hal/esp32c5", "esp-backtrace/esp32c5", "esp-println/esp32c5", "esp-radio/esp32c5", "esp-bootloader-esp-idf/esp32c5", "mbedtls-rs-sys-esp/esp32c5", "mbedtls-rs/embassy-time"]
+esp32c6 = ["esp-rtos/esp32c6", "esp-hal/esp32c6", "esp-backtrace/esp32c6", "esp-println/esp32c6", "esp-radio/esp32c6", "esp-bootloader-esp-idf/esp32c6", "mbedtls-rs-sys-esp/esp32c6", "mbedtls-rs/embassy-time"]
+esp32h2 = ["esp-rtos/esp32h2", "esp-hal/esp32h2", "esp-backtrace/esp32h2", "esp-println/esp32h2", "esp-radio/esp32h2", "esp-bootloader-esp-idf/esp32h2", "mbedtls-rs-sys-esp/esp32h2", "mbedtls-rs/embassy-time"]
+esp32s2 = ["esp-rtos/esp32s2", "esp-hal/esp32s2", "esp-backtrace/esp32s2", "esp-println/esp32s2", "esp-radio/esp32s2", "esp-bootloader-esp-idf/esp32s2", "mbedtls-rs-sys-esp/esp32s2", "mbedtls-rs/embassy-time"]
+esp32s3 = ["esp-rtos/esp32s3", "esp-hal/esp32s3", "esp-backtrace/esp32s3", "esp-println/esp32s3", "esp-radio/esp32s3", "esp-bootloader-esp-idf/esp32s3", "mbedtls-rs-sys-esp/esp32s3", "mbedtls-rs/embassy-time"]
 
 [dependencies]
 log = "0.4"
@@ -63,11 +50,10 @@ embassy-executor = "0.10"
 # IPv4 (via DHCP) and IPv6 addressing over the Wi-Fi (Ethernet) link, plus TCP and DNS sockets.
 embassy-net = { version = "0.9", features = ["proto-ipv4", "proto-ipv6", "medium-ethernet", "dhcpv4", "tcp", "dns"] }
 
-esp-rtos = { version = "0.4", features = ["esp-radio", "embassy"] }
-esp-hal = { version = "~1.2.0", features = ["log-04", "unstable", "exception-handler"] }
-esp-alloc = { version = "0.11" }
-esp-backtrace = { version = "0.20", features = ["panic-handler", "println"] }
-esp-println = { version = "0.18", optional = true, features = ["log-04"] }
-esp-radio = { version = "1.0.0-beta.0", features = ["wifi", "log-04", "unstable"] }
-esp-bootloader-esp-idf = { version = "0.6", features = ["log-04"] }
-esp-metadata-generated = "0.5"
+esp-rtos = { version = "0.5", features = ["esp-radio", "embassy"] }
+esp-hal = { version = "~1.3.0", features = ["log-04", "unstable", "exception-handler"] }
+esp-alloc = { version = "0.12" }
+esp-backtrace = { version = "0.21", features = ["panic-handler", "println"] }
+esp-println = { version = "0.19", optional = true, features = ["log-04"] }
+esp-radio = { version = "1.0.0-rc.0", features = ["wifi", "log-04", "unstable"] }
+esp-bootloader-esp-idf = { version = "0.7", features = ["log-04"] }

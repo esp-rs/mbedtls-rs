@@ -72,6 +72,9 @@
 pub use bindings::*;
 pub use error::*;
 
+// The hooks use `critical-section`, and the build script decides which of them are compiled
+use critical_section as _;
+
 pub(crate) mod fmt;
 
 mod error;

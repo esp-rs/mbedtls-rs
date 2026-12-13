@@ -20,7 +20,7 @@ embedded-io-async = { version = "0.7", default-features = false }
 rand_core = { version = "0.10.1", default-features = false }
 
 # For esp-hal hook impls
-esp-hal = { version = "~1.2.0", default-features = false }
+esp-hal = { version = "~1.3.0", default-features = false }
 crypto-bigint = { version = "0.7", default-features = false }
 
 # For embassy timer hook impl
@@ -31,8 +31,6 @@ mbedtls-rs-sys = { version = "0.4", path = "mbedtls-rs-sys", default-features = 
 # Build dependencies
 anyhow = "1"
 bindgen = "0.72"
-env_logger = "0.11"
 cmake = "0.1.52"
 cc = "1.1"
-fs_extra = "1.3"
 embuild = "0.33"
