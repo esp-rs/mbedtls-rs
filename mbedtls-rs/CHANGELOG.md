@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 * Add `Session::skip_server_name`: no SNI and no server name check. `Session::set_server_name` and `ClientSessionConfig::server_name` now reject an empty name
+* Fix a DTLS session ending when it receives an empty datagram, which anyone can send with the peer's address
 
 ## [0.4.0] - 2026-11-27
 * Update MSRV to 1.86, as in `mbedtls-rs-sys`
