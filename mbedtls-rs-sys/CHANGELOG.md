@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+* Update MbedTLS from 3.6.5 to 3.6.8, which includes the security fixes of 3.6.6, 3.6.7 and 3.6.8. It matches the server name more strictly: a name with an underscore does not match a `dNSName`, and an IP address matches only an `iPAddress`. `mbedtls_ssl_get_verify_result` returns `0xFFFFFFFF` before the handshake, and not 0
+
 ## [0.4.0] - 2026-11-27
 * Update MSRV to 1.86, which the SHA hooks need (trait upcasting)
 * Fix: on-the-fly clang build on macOS - archive with `llvm-ar` from the `llvm-tools` rustup component (Apple's `ar` drops ELF objects)

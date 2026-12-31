@@ -172,11 +172,12 @@ impl<T> ::core::fmt::Debug for __IncompleteArrayField<T> {
 }
 pub const MBEDTLS_VERSION_MAJOR: u32 = 3;
 pub const MBEDTLS_VERSION_MINOR: u32 = 6;
-pub const MBEDTLS_VERSION_PATCH: u32 = 5;
-pub const MBEDTLS_VERSION_NUMBER: u32 = 50726144;
-pub const MBEDTLS_VERSION_STRING: &[u8; 6] = b"3.6.5\0";
-pub const MBEDTLS_VERSION_STRING_FULL: &[u8; 15] = b"Mbed TLS 3.6.5\0";
+pub const MBEDTLS_VERSION_PATCH: u32 = 8;
+pub const MBEDTLS_VERSION_NUMBER: u32 = 50726912;
+pub const MBEDTLS_VERSION_STRING: &[u8; 6] = b"3.6.8\0";
+pub const MBEDTLS_VERSION_STRING_FULL: &[u8; 15] = b"Mbed TLS 3.6.8\0";
 pub const MBEDTLS_SSL_DTLS_CONNECTION_ID_COMPAT: u32 = 0;
+pub const MBEDTLS_PK_DECRYPT_MAX_ITERATIONS: u32 = 10000000;
 pub const MBEDTLS_AES_ALT_WORK_AREA_SIZE: u32 = 512;
 pub const MBEDTLS_SHA1_ALT_WORK_AREA_SIZE: u32 = 208;
 pub const MBEDTLS_SHA256_ALT_WORK_AREA_SIZE: u32 = 208;
@@ -334,6 +335,10 @@ pub const PSA_WANT_KEY_TYPE_DERIVE: u32 = 1;
 pub const PSA_WANT_KEY_TYPE_PASSWORD: u32 = 1;
 pub const PSA_WANT_KEY_TYPE_PASSWORD_HASH: u32 = 1;
 pub const PSA_WANT_KEY_TYPE_RAW_DATA: u32 = 1;
+pub const MBEDTLS_PLATFORM_ENTROPY_ENABLED: u32 = 0;
+pub const MBEDTLS_ENTROPY_HARDWARE_ALT_DEFINED: u32 = 0;
+pub const MBEDTLS_ENTROPY_TRUE_SOURCES: u32 = 0;
+pub const MBEDTLS_PLATFORM_DEV_RANDOM: &[u8; 12] = b"/dev/random\0";
 pub const MBEDTLS_AES_ENCRYPT: u32 = 1;
 pub const MBEDTLS_AES_DECRYPT: u32 = 0;
 pub const MBEDTLS_ERR_AES_INVALID_KEY_LENGTH: i32 = -32;
@@ -521,6 +526,7 @@ pub const MBEDTLS_PSA_JPAKE_BUFFER_SIZE: u32 = 336;
 pub const PSA_MAX_KEY_BITS: u32 = 65528;
 pub const PSA_CRYPTO_ITS_RANDOM_SEED_UID: u32 = 4294967122;
 pub const MBEDTLS_PSA_KEY_SLOT_COUNT: u32 = 32;
+pub const MBEDTLS_PSA_STATIC_KEY_SLOT_BUFFER_SIZE: u32 = 1;
 pub const PSA_PAKE_OPERATION_STAGE_SETUP: u32 = 0;
 pub const PSA_PAKE_OPERATION_STAGE_COLLECT_INPUTS: u32 = 1;
 pub const PSA_PAKE_OPERATION_STAGE_COMPUTATION: u32 = 2;
@@ -777,6 +783,7 @@ pub const MBEDTLS_X509_BADCERT_BAD_KEY: u32 = 65536;
 pub const MBEDTLS_X509_BADCRL_BAD_MD: u32 = 131072;
 pub const MBEDTLS_X509_BADCRL_BAD_PK: u32 = 262144;
 pub const MBEDTLS_X509_BADCRL_BAD_KEY: u32 = 524288;
+pub const MBEDTLS_X509_SAN_NONE: i32 = -1;
 pub const MBEDTLS_X509_SAN_OTHER_NAME: u32 = 0;
 pub const MBEDTLS_X509_SAN_RFC822_NAME: u32 = 1;
 pub const MBEDTLS_X509_SAN_DNS_NAME: u32 = 2;
@@ -1087,6 +1094,8 @@ pub const MBEDTLS_TLS_EXT_CID: u32 = 54;
 pub const MBEDTLS_TLS_EXT_ECJPAKE_KKPP: u32 = 256;
 pub const MBEDTLS_TLS_EXT_RENEGOTIATION_INFO: u32 = 65281;
 pub const MBEDTLS_PSK_MAX_LEN: u32 = 48;
+pub const MBEDTLS_SSL_TLS1_2_MASTER_SECRET_LEN: u32 = 48;
+pub const MBEDTLS_SSL_SESSION_SECRET_LEN: u32 = 48;
 pub const MBEDTLS_TLS1_3_MD_MAX_SIZE: u32 = 64;
 pub const MBEDTLS_SSL_SEQUENCE_NUMBER_LEN: u32 = 8;
 pub const MBEDTLS_SSL_TLS1_3_TICKET_ALLOW_PSK_RESUMPTION: u32 = 1;
@@ -5606,6 +5615,9 @@ unsafe extern "C" {
     ///                  This pointer can be \c NULL if `size == 0`.
     ///
     /// \return          \c 0 on success.
+    /// \return          #MBEDTLS_ERR_CHACHA20_BAD_INPUT_DATA
+    ///                  if processing \p size bytes would make the 32-bit block
+    ///                  counter wrap.
     /// \return          A negative error code on failure.
     pub fn mbedtls_chacha20_update(
         ctx: *mut mbedtls_chacha20_context,
@@ -5640,6 +5652,9 @@ unsafe extern "C" {
     ///                  This pointer can be \c NULL if `size == 0`.
     ///
     /// \return          \c 0 on success.
+    /// \return          #MBEDTLS_ERR_CHACHA20_BAD_INPUT_DATA
+    ///                  if processing \p size bytes would make the 32-bit block
+    ///                  counter wrap.
     /// \return          A negative error code on failure.
     pub fn mbedtls_chacha20_crypt(
         key: *const ::core::ffi::c_uchar,
@@ -5981,6 +5996,9 @@ unsafe extern "C" {
     /// \return          #MBEDTLS_ERR_CHACHAPOLY_BAD_STATE
     ///                  if the operation has not been started or has been
     ///                  finished.
+    /// \return          #MBEDTLS_ERR_CHACHA20_BAD_INPUT_DATA
+    ///                  if processing \p len bytes would make the 32-bit block
+    ///                  counter wrap.
     /// \return          Another negative error code on other kinds of failure.
     pub fn mbedtls_chachapoly_update(
         ctx: *mut mbedtls_chachapoly_context,
@@ -6036,6 +6054,9 @@ unsafe extern "C" {
     ///                  is written. This must not be \c NULL.
     ///
     /// \return          \c 0 on success.
+    /// \return          #MBEDTLS_ERR_CHACHA20_BAD_INPUT_DATA
+    ///                  if processing \p length bytes would make the 32-bit block
+    ///                  counter wrap.
     /// \return          A negative error code on failure.
     pub fn mbedtls_chachapoly_encrypt_and_tag(
         ctx: *mut mbedtls_chachapoly_context,
@@ -6071,6 +6092,9 @@ unsafe extern "C" {
     /// \return          \c 0 on success.
     /// \return          #MBEDTLS_ERR_CHACHAPOLY_AUTH_FAILED
     ///                  if the data was not authentic.
+    /// \return          #MBEDTLS_ERR_CHACHA20_BAD_INPUT_DATA
+    ///                  if processing \p length bytes would make the 32-bit block
+    ///                  counter wrap.
     /// \return          Another negative error code on other kinds of failure.
     pub fn mbedtls_chachapoly_auth_decrypt(
         ctx: *mut mbedtls_chachapoly_context,
@@ -6833,8 +6857,7 @@ pub struct mbedtls_ctr_drbg_context {
     pub private_counter: [::core::ffi::c_uchar; 16usize],
     ///< The reseed counter.
     /// This is the number of requests that have
-    /// been made since the last (re)seeding,
-    /// minus one.
+    /// been made since the last (re)seeding.
     /// Before the initial seeding, this field
     /// contains the amount of entropy in bytes
     /// to use as a nonce for the initial seeding,
@@ -7278,22 +7301,11 @@ impl Default for mbedtls_ecp_point {
 ///
 /// If \p modp is NULL, reduction modulo \p P is done using a generic algorithm.
 /// Otherwise, \p modp must point to a function that takes an \p mbedtls_mpi in the
-/// range of <code>0..2^(2*pbits)-1</code>, and transforms it in-place to an integer
-/// which is congruent mod \p P to the given MPI, and is close enough to \p pbits
-/// in size, so that it may be efficiently brought in the 0..P-1 range by a few
-/// additions or subtractions. Therefore, it is only an approximate modular
-/// reduction. It must return 0 on success and non-zero on failure.
-///
-/// \note        Alternative implementations of the ECP module must obey the
-///              following constraints.
-///              * Group IDs must be distinct: if two group structures have
-///                the same ID, then they must be identical.
-///              * The fields \c id, \c P, \c A, \c B, \c G, \c N,
-///                \c pbits and \c nbits must have the same type and semantics
-///                as in the built-in implementation.
-///                They must be available for reading, but direct modification
-///                of these fields does not need to be supported.
-///                They do not need to be at the same offset in the structure.
+/// range of [0, 2^(2*pbits)), and transforms it in-place to an integer which is
+/// congruent mod \p P to the given MPI, is in the range [0, 2P), and has no more
+/// non-zero limbs than P, so that it may be efficiently brought into the range
+/// [0, P) by a single constant-time conditional subtraction.
+/// It must return 0 on success and non-zero on failure.
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub struct mbedtls_ecp_group {
@@ -7320,7 +7332,7 @@ pub struct mbedtls_ecp_group {
     ///For Montgomery curves: the number of bits in the
     ///private keys.
     pub nbits: usize,
-    ///< \internal 1 if the constants are static.
+    ///< \internal 1 if all the constants are static, 2 if only N and P are static
     pub private_h: ::core::ffi::c_uint,
     ///< The function for fast pseudo-reduction
     ///mod \p P (see above).
@@ -8978,7 +8990,9 @@ unsafe extern "C" {
     ///
     /// \warning        When \p ctx->padding is set to #MBEDTLS_RSA_PKCS_V15,
     ///                 mbedtls_rsa_rsaes_pkcs1_v15_decrypt() is called, which is an
-    ///                 inherently dangerous function (CWE-242).
+    ///                 inherently dangerous function (CWE-242). In that case, the
+    ///                 return value of this function is sensitive, see the
+    ///                 documentation of mbedtls_rsa_rsaes_pkcs1_v15_decrypt().
     ///
     /// \note           The output buffer length \c output_max_len should be
     ///                 as large as the size \p ctx->len of \p ctx->N (for example,
@@ -9018,9 +9032,13 @@ unsafe extern "C" {
     ///                 operation (RSAES-PKCS1-v1_5-DECRYPT).
     ///
     /// \warning        This is an inherently dangerous function (CWE-242). Unless
-    ///                 it is used in a side channel free and safe way (eg.
-    ///                 implementing the TLS protocol as per 7.4.7.1 of RFC 5246),
+    ///                 it is used in a side channel free and safe way,
     ///                 the calling code is vulnerable.
+    ///                 Specifically, callers need to ensure an adversary cannot
+    ///                 distinguish between success, MBEDTLS_ERR_RSA_INVALID_PADDING
+    ///                 and MBEDTLS_ERR_RSA_OUTPUT_TOO_LARGE. Also, in the latter two
+    ///                 cases, the values of the output bytes must be ignored, again
+    ///                 without revealing whether that's the case.
     ///
     /// \note           The output buffer length \c output_max_len should be
     ///                 as large as the size \p ctx->len of \p ctx->N, for example,
@@ -11195,7 +11213,7 @@ unsafe extern "C" {
     /// \param output   The SHA-3 checksum result.
     ///                 This must be a writable buffer of length \c olen bytes.
     /// \param olen     Defines the length of output buffer (in bytes). For SHA-3 224, SHA-3 256,
-    ///                 SHA-3 384 and SHA-3 512 \c olen must equal to 28, 32, 48 and 64,
+    ///                 SHA-3 384 and SHA-3 512 \c olen must be at least 28, 32, 48 and 64,
     ///                 respectively.
     ///
     /// \return         \c 0 on success.
@@ -11223,7 +11241,7 @@ unsafe extern "C" {
     /// \param output   The SHA-3 checksum result.
     ///                 This must be a writable buffer of length \c olen bytes.
     /// \param olen     Defines the length of output buffer (in bytes). For SHA-3 224, SHA-3 256,
-    ///                 SHA-3 384 and SHA-3 512 \c olen must equal to 28, 32, 48 and 64,
+    ///                 SHA-3 384 and SHA-3 512 \c olen must be at least 28, 32, 48 and 64,
     ///                 respectively.
     ///
     /// \return         \c 0 on success.
@@ -14770,6 +14788,8 @@ unsafe extern "C" {
     /// \param[in] plaintext           Data that will be authenticated and
     ///                                encrypted.
     /// \param plaintext_length        Size of \p plaintext in bytes.
+    ///                                For #PSA_ALG_CHACHA20_POLY1305, this must
+    ///                                not exceed `UINT32_MAX * 64` bytes.
     /// \param[out] ciphertext         Output buffer for the authenticated and
     ///                                encrypted data. The additional data is not
     ///                                part of this output. For algorithms where the
@@ -14796,7 +14816,8 @@ unsafe extern "C" {
     /// \retval #PSA_ERROR_INVALID_HANDLE \emptydescription
     /// \retval #PSA_ERROR_NOT_PERMITTED \emptydescription
     /// \retval #PSA_ERROR_INVALID_ARGUMENT
-    ///         \p key is not compatible with \p alg.
+    ///         \p key is not compatible with \p alg, or \p plaintext_length
+    ///         is not acceptable for \p alg.
     /// \retval #PSA_ERROR_NOT_SUPPORTED
     ///         \p alg is not supported or is not an AEAD algorithm.
     /// \retval #PSA_ERROR_INSUFFICIENT_MEMORY \emptydescription
@@ -14849,6 +14870,10 @@ unsafe extern "C" {
     ///                                must contain the encrypted data followed
     ///                                by the authentication tag.
     /// \param ciphertext_length       Size of \p ciphertext in bytes.
+    ///                                For #PSA_ALG_CHACHA20_POLY1305, the
+    ///                                encrypted data length, excluding the
+    ///                                authentication tag, must not exceed
+    ///                                `UINT32_MAX * 64` bytes.
     /// \param[out] plaintext          Output buffer for the decrypted data.
     /// \param plaintext_size          Size of the \p plaintext buffer in bytes.
     ///                                This must be appropriate for the selected
@@ -14871,7 +14896,8 @@ unsafe extern "C" {
     ///         The ciphertext is not authentic.
     /// \retval #PSA_ERROR_NOT_PERMITTED \emptydescription
     /// \retval #PSA_ERROR_INVALID_ARGUMENT
-    ///         \p key is not compatible with \p alg.
+    ///         \p key is not compatible with \p alg, or the encrypted data length
+    ///         is not acceptable for \p alg.
     /// \retval #PSA_ERROR_NOT_SUPPORTED
     ///         \p alg is not supported or is not an AEAD algorithm.
     /// \retval #PSA_ERROR_INSUFFICIENT_MEMORY \emptydescription
@@ -15168,6 +15194,8 @@ unsafe extern "C" {
     /// psa_aead_set_nonce() or psa_aead_generate_nonce().
     ///
     /// - For #PSA_ALG_CCM, calling this function is required.
+    /// - For #PSA_ALG_CHACHA20_POLY1305, the plaintext length must not
+    ///   exceed `UINT32_MAX * 64` bytes.
     /// - For the other AEAD algorithms defined in this specification, calling
     ///   this function is not required.
     /// - For vendor-defined algorithm, refer to the vendor documentation.
@@ -15320,7 +15348,8 @@ unsafe extern "C" {
     ///         less than the additional data length that was previously
     ///         specified with psa_aead_set_lengths(), or
     ///         the total input length overflows the plaintext length that
-    ///         was previously specified with psa_aead_set_lengths().
+    ///         was previously specified with psa_aead_set_lengths(), or
+    ///         the total message length is not acceptable for the algorithm.
     /// \retval #PSA_ERROR_INSUFFICIENT_MEMORY \emptydescription
     /// \retval #PSA_ERROR_COMMUNICATION_FAILURE \emptydescription
     /// \retval #PSA_ERROR_HARDWARE_FAILURE \emptydescription
@@ -15831,6 +15860,16 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     /// \brief Decrypt a short message with a private key.
+    ///
+    /// \warning         When \p alg is #PSA_ALG_RSA_PKCS1V15_CRYPT, this is an
+    ///                  inherently dangerous function (CWE-242): unless it is used
+    ///                  in a side channel free and safe way, the calling code
+    ///                  is vulnerable.
+    ///                  Specifically, callers need to ensure an adversary cannot
+    ///                  distinguish between success, #PSA_ERROR_INVALID_PADDING and
+    ///                  #PSA_ERROR_BUFFER_TOO_SMALL. Also, in the latter two cases,
+    ///                  the values of the output bytes must be ignored, again
+    ///                  without revealing whether that's the case.
     ///
     /// \param key                   Identifier of the key to use for the operation.
     ///                              It must be an asymmetric key pair. It must
@@ -17911,6 +17950,155 @@ unsafe extern "C" {
         output_length: *mut usize,
     ) -> psa_status_t;
 }
+unsafe extern "C" {
+    /// Force an immediate reseed of the PSA random generator.
+    ///
+    /// The entropy source(s) are the ones configured at compile time.
+    ///
+    /// The random generator is always seeded automatically before use, and
+    /// it is reseeded as needed based on the configured policy, so most
+    /// applications do not need to call this function.
+    ///
+    /// The main reason to call this function is in scenarios where the process
+    /// state is cloned (i.e. duplicated) while the random generator is active.
+    /// In such scenarios, you must call this function in every clone of
+    /// the original process before performing any cryptographic operation
+    /// that uses randomness. (Note that any operation that uses a private or
+    /// secret key may use randomness internally even if the result is not
+    /// randomized, but hashing and signature verification are ok.) For example:
+    ///
+    /// - If the process is part of a live virtual machine that is cloned,
+    ///   call this function after cloning so that the new instance has a
+    ///   distinct random generator state.
+    /// - If the process is part of a hibernated image that may be resumed
+    ///   multiple times, call this function after resuming so that each
+    ///   resumed instance has a distinct random generator state.
+    /// - If the process is cloned through the fork() system call, the
+    ///   child process should call this function before using the random
+    ///   generator.
+    ///
+    /// An additional consideration applies in configurations where there is no
+    /// actual entropy source, only a nonvolatile seed (i.e.
+    /// #MBEDTLS_ENTROPY_NV_SEED is enabled, #MBEDTLS_NO_PLATFORM_ENTROPY is
+    /// enabled and #MBEDTLS_ENTROPY_HARDWARE_ALT is disabled).
+    /// In such configurations, simply calling psa_random_reseed() in multiple
+    /// cloned processes would result in the same random generator state in
+    /// all the clones. To avoid this, in such configurations, you must pass
+    /// a unique \p perso string in every clone.
+    ///
+    /// \note  This function has no effect when the compilation option
+    ///        #MBEDTLS_PSA_CRYPTO_EXTERNAL_RNG is enabled.
+    ///
+    /// \note  In client-server builds, this function may not be available
+    ///        from clients, since the decision to reseed is generally based
+    ///        on the server state.
+    ///
+    /// \note  If the entropy source fails, the random generator remains usable:
+    ///        subsequent calls to generate random data will succeed until
+    ///        the random generator itself decides to reseed. If you want to
+    ///        force a reseed, either treat the failure as a fatal error,
+    ///        or call psa_random_deplete() instead of this function (or in
+    ///        addition).
+    ///
+    /// \param[in] perso     A personalization string, i.e. a byte string to
+    ///                      inject into the random generator state in addition
+    ///                      to entropy obtained from the normal source(s).
+    ///                      In most cases, it is fine for \c perso to be
+    ///                      empty. The main use case for a personalization
+    ///                      string is when the random generator state is cloned,
+    ///                      as described above, and there is no actual entropy
+    ///                      source.
+    /// \param perso_size    Length of \c perso in bytes.
+    ///
+    /// \retval #PSA_SUCCESS
+    ///         The reseed succeeded.
+    /// \retval #PSA_ERROR_BAD_STATE
+    ///         The PSA random generator is not active.
+    /// \retval #PSA_ERROR_NOT_SUPPORTED
+    ///         PSA uses an external random generator because the compilation
+    ///         option #MBEDTLS_PSA_CRYPTO_EXTERNAL_RNG is enabled. This
+    ///         configuration does not support explicit reseeding.
+    /// \retval #PSA_ERROR_INSUFFICIENT_ENTROPY
+    ///         The entropy source failed.
+    pub fn psa_random_reseed(perso: *const u8, perso_size: usize) -> psa_status_t;
+}
+unsafe extern "C" {
+    /// Force a reseed of the PSA random generator the next time it is used.
+    ///
+    /// The entropy source(s) are the ones configured at compile time.
+    ///
+    /// The random generator is always seeded automatically before use, and
+    /// it is reseeded as needed based on the configured policy, so most
+    /// applications do not need to call this function.
+    ///
+    /// This function has a similar purpose as psa_random_reseed(),
+    /// but the reseed will happen the next time the random generator is used.
+    /// The advantage of this function is that it does not fail unless the
+    /// system is in an unintended state, so it can be used in contexts where
+    /// propagating errors is difficult.
+    ///
+    /// \note This function has no effect when #MBEDTLS_PSA_CRYPTO_EXTERNAL_RNG
+    ///       is enabled.
+    ///
+    /// \note If prediction resistance is enabled (either explicitly, or because
+    ///       the reseed interval is set to 1), calling this function is
+    ///       unnecessary since the random generator will always reseed anyway.
+    ///
+    /// \retval #PSA_SUCCESS
+    ///         The reseed succeeded.
+    /// \retval #PSA_ERROR_BAD_STATE
+    ///         The PSA random generator is not active.
+    /// \retval #PSA_ERROR_NOT_SUPPORTED
+    ///         PSA uses an external random generator because the compilation
+    ///         option #MBEDTLS_PSA_CRYPTO_EXTERNAL_RNG is enabled. This
+    ///         configuration does not support explicit reseeding.
+    pub fn psa_random_deplete() -> psa_status_t;
+}
+unsafe extern "C" {
+    /// Enable or disable prediction resistance in the PSA random generator.
+    ///
+    /// When prediction resistance is enabled, the random generator
+    /// injects extra entropy before each request regardless of its size.
+    /// As a consequence, a temporary compromise of the random generator
+    /// state does not, by itself, compromise future steps.
+    /// Furthermore, duplicating the random generator state (because the
+    /// running application instance is cloned) is safe since it will
+    /// not lead to identical random generator outputs in the clones.
+    ///
+    /// When prediction resistance is disabled, the random generator injects
+    /// extra entropy periodically only as determined by
+    /// #MBEDTLS_CTR_DRBG_RESEED_INTERVAL if #MBEDTLS_CTR_DRBG_C
+    /// is enabled, or #MBEDTLS_HMAC_DRBG_RESEED_INTERVAL otherwise.
+    ///
+    /// Prediction resistance is disabled by default, although setting
+    /// #MBEDTLS_CTR_DRBG_RESEED_INTERVAL or #MBEDTLS_HMAC_DRBG_RESEED_INTERVAL
+    /// to \c 1 satisfies the prediction resistance property even when the
+    /// option is disabled.
+    ///
+    /// \note This function has no effect when #MBEDTLS_PSA_CRYPTO_EXTERNAL_RNG
+    ///       is enabled.
+    ///
+    /// \note Prediction resistance cannot be enabled when the only entropy source
+    ///       is a nonvolatile seed, since prediction resistance is effectively
+    ///       impossible to achieve without actual entropy.
+    ///
+    /// \param enabled   \c 1 to enable prediction resistance.
+    ///                  \c 0 to disable prediction resistance.
+    ///
+    /// \retval #PSA_SUCCESS
+    ///         The PSA random generator is active, and prediction resistance
+    ///         has been changed to the desired option.
+    /// \retval #PSA_ERROR_BAD_STATE
+    ///         The PSA random generator is not active.
+    /// \retval #PSA_ERROR_INVALID_ARGUMENT
+    ///         \p enabled is not valid.
+    /// \retval #PSA_ERROR_NOT_SUPPORTED
+    ///         PSA uses an external random generator because the compilation
+    ///         option #MBEDTLS_PSA_CRYPTO_EXTERNAL_RNG is enabled.
+    ///         Or, the random generator only has a nonvolatile seed but no entropy
+    ///         source, and prediction resistance has been requested.
+    pub fn psa_random_set_prediction_resistance(enabled: ::core::ffi::c_uint) -> psa_status_t;
+}
 /// A slot number identifying a key in a driver.
 ///
 /// Values of this type are used to identify built-in keys.
@@ -18809,9 +18997,9 @@ pub struct mbedtls_pk_info_t {
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub struct mbedtls_pk_context {
-    ///< Public key information
+    /// Method table
     pub private_pk_info: *const mbedtls_pk_info_t,
-    ///< Underlying public key context
+    /// Underlying type-specific key context
     pub private_pk_ctx: *mut ::core::ffi::c_void,
 }
 impl Default for mbedtls_pk_context {
@@ -19306,7 +19494,7 @@ unsafe extern "C" {
     ///                  length up to the hash length), depending on the padding mode
     ///                  in the underlying RSA context. For a pk object constructed
     ///                  by parsing, this is PKCS#1 v1.5 by default. Use
-    ///                  mbedtls_pk_verify_ext() to explicitly select a different
+    ///                  mbedtls_pk_sign_ext() to explicitly select a different
     ///                  algorithm.
     ///
     /// \return          0 on success, or a specific error code.
@@ -19409,6 +19597,15 @@ unsafe extern "C" {
 unsafe extern "C" {
     /// \brief           Decrypt message (including padding if relevant).
     ///
+    /// \warning         When using PKCS#1 v1.5 (see note below), this is an
+    ///                  inherently dangerous function (CWE-242) and the return value
+    ///                  is sensitive, see mbedtls_rsa_rsaes_pkcs1_v15_decrypt().
+    ///
+    /// \note            For keys of type #MBEDTLS_PK_RSA, the encryption algorithm is
+    ///                  either PKCS#1 v1.5 or OAEP, depending on the padding mode in
+    ///                  the underlying RSA context. For a pk object constructed by
+    ///                  parsing, this is PKCS#1 v1.5 by default.
+    ///
     /// \param ctx       The PK context to use. It must have been set up
     ///                  with a private key.
     /// \param input     Input to decrypt
@@ -19418,11 +19615,6 @@ unsafe extern "C" {
     /// \param osize     Size of the output buffer
     /// \param f_rng     RNG function, must not be \c NULL.
     /// \param p_rng     RNG parameter
-    ///
-    /// \note            For keys of type #MBEDTLS_PK_RSA, the signature algorithm is
-    ///                  either PKCS#1 v1.5 or OAEP, depending on the padding mode in
-    ///                  the underlying RSA context. For a pk object constructed by
-    ///                  parsing, this is PKCS#1 v1.5 by default.
     ///
     /// \return          0 on success, or a specific error code.
     pub fn mbedtls_pk_decrypt(
@@ -19911,15 +20103,18 @@ impl Default for mbedtls_x509_san_list {
     }
 }
 unsafe extern "C" {
-    /// \brief          Store the certificate DN in printable form into buf;
-    ///                 no more than size characters will be written.
+    /// \brief          Store the certificate DN in printable form into buf.
     ///
-    /// \param buf      Buffer to write to
-    /// \param size     Maximum size of buffer
-    /// \param dn       The X509 name to represent
+    /// \param buf      Buffer to write to.
+    ///                 On success, it contains the printable form of the name
+    ///                 plus a terminating null byte.
+    /// \param size     Size of \p buf, in bytes.
+    ///                 It should have enough room for the name plus a
+    ///                 terminating null byte.
+    /// \param dn       The X509 name to represent.
     ///
     /// \return         The length of the string written (not including the
-    ///                 terminated nul byte), or a negative error code.
+    ///                 terminating null byte), or a negative error code.
     pub fn mbedtls_x509_dn_gets(
         buf: *mut ::core::ffi::c_char,
         size: usize,
@@ -20145,6 +20340,10 @@ impl Default for mbedtls_x509_crl {
 unsafe extern "C" {
     /// \brief          Parse a DER-encoded CRL and append it to the chained list
     ///
+    /// \note           Issuer names in CRL entries must have the same encoding
+    ///                 as in the certificate. See the warning on
+    ///                 mbedtls_x509_crt_is_revoked() for details.
+    ///
     /// \note           If #MBEDTLS_USE_PSA_CRYPTO is enabled, the PSA crypto
     ///                 subsystem must have been initialized by calling
     ///                 psa_crypto_init() before calling this function.
@@ -20163,6 +20362,10 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     /// \brief          Parse one or more CRLs and append them to the chained list
+    ///
+    /// \note           Issuer names in CRL entries must have the same encoding
+    ///                 as in the certificate. See the warning on
+    ///                 mbedtls_x509_crt_is_revoked() for details.
     ///
     /// \note           Multiple CRLs are accepted only if using PEM format
     ///
@@ -20389,7 +20592,7 @@ impl Default for mbedtls_x509_crt_verify_chain_item {
         }
     }
 }
-/// Verification chain as built by \c mbedtls_crt_verify_chain()
+/// Verification chain as built by \c mbedtls_x509_crt_verify_chain()
 #[repr(C)]
 #[derive(Copy, Clone)]
 pub struct mbedtls_x509_crt_verify_chain {
@@ -20667,7 +20870,47 @@ unsafe extern "C" {
 unsafe extern "C" {
     /// \brief          Verify a chain of certificates.
     ///
-    ///                 The verify callback is a user-supplied callback that
+    /// \note           The \p cn represents the reference identifier (historically,
+    ///                 the Common Name component of the certificate's Subject). It
+    ///                 should be either a DNS name, a URI or an IP address. (If the
+    ///                 string can be interpreted either as a URI or an IP address,
+    ///                 it will be considered an IP address.)
+    ///
+    ///                 DNS names must be provided in the "preferred name syntax", as
+    ///                 specified by Section 3.5 of RFC 1034 and as modified by
+    ///                 Section 2.1 of RFC 1123. Internationalized domain names must
+    ///                 be in ASCII Compatible Encoding (ACE) format as specified in
+    ///                 Section 4 of RFC 3490 (also known as Punycode).
+    ///
+    ///                 The provided DNS name will be matched against Subject
+    ///                 Alternative Name (SAN) entries of type dNSName if the SAN
+    ///                 extension is present; otherwise against CN components of the
+    ///                 Subject. (This behaviour was present in RFC 6125, removed in
+    ///                 RFC 9525, but we preserve it for improved compatibility.)
+    ///
+    ///                 DNS name matching is case-insensitive. If the certificate
+    ///                 contains a wildcard, it is matched according to RFC 9525:
+    ///                 a single wildcard is allowed and it must be the entire
+    ///                 content of the leftmost label.
+    ///
+    ///                 IP addresses must be provided in dotted-quad format for IPv4,
+    ///                 and for IPv6 in the textual representation defined by RFC
+    ///                 4291 section 2.2. They will be converted to binary and
+    ///                 matched against iPAddress entries in the SAN extension. The
+    ///                 match must be exact (RFC 9525).
+    ///
+    ///                 URIs must not be relative and must follow RFC 3986. They will
+    ///                 be matched against uniformResourceIdentifier entries in the
+    ///                 SAN extension. Support for this type is limited: no kind of
+    ///                 parsing or normalization is performed, and only exact
+    ///                 byte-for-byte matches will yield a positive result.
+    ///
+    ///                 As a compatibility measure, if the name passed does not look
+    ///                 like a valid IP, URI or DNS, it is treated as a free string
+    ///                 intended to match one of the CN components of the Subject.
+    ///                 The match must then be byte-for-byte.
+    ///
+    /// \note           The \p f_vrfy callback is a user-supplied callback that
     ///                 can clear / modify / add flags for a certificate. If set,
     ///                 the verification callback is called for each
     ///                 certificate in the chain (from the trust-ca down to the
@@ -20708,20 +20951,19 @@ unsafe extern "C" {
     /// \param crt      The certificate chain to be verified.
     /// \param trust_ca The list of trusted CAs.
     /// \param ca_crl   The list of CRLs for trusted CAs.
-    /// \param cn       The expected Common Name. This will be checked to be
-    ///                 present in the certificate's subjectAltNames extension or,
-    ///                 if this extension is absent, as a CN component in its
-    ///                 Subject name. DNS names and IP addresses are fully
-    ///                 supported, while the URI subtype is partially supported:
-    ///                 only exact matching, without any normalization procedures
-    ///                 described in 7.4 of RFC5280, will result in a positive
-    ///                 URI verification.
+    ///                 See the warning on mbedtls_x509_crt_is_revoked() regarding
+    ///                 CA name matching in CRL.
+    /// \param cn       The expected Common Name or reference identifier.
     ///                 This may be \c NULL if the CN need not be verified.
+    ///                 Otherwise, must be a DNS hostname, an IP address, or a URI.
+    ///                 See note above for expected formats and matching rules.
+    ///                 If this input is not in the expected format or not one of the
+    ///                 supported types, the behaviour is unspecified.
     /// \param flags    The address at which to store the result of the verification.
     ///                 If the verification couldn't be completed, the flag value is
     ///                 set to (uint32_t) -1.
-    /// \param f_vrfy   The verification callback to use. See the documentation
-    ///                 of mbedtls_x509_crt_verify() for more information.
+    /// \param f_vrfy   The verification callback to use. See note above
+    ///                 for more information.
     /// \param p_vrfy   The context to be passed to \p f_vrfy.
     ///
     /// \return         \c 0 if the chain is valid with respect to the
@@ -20764,9 +21006,16 @@ unsafe extern "C" {
     /// \param crt      The certificate chain to be verified.
     /// \param trust_ca The list of trusted CAs.
     /// \param ca_crl   The list of CRLs for trusted CAs.
+    ///                 See the warning on mbedtls_x509_crt_is_revoked() regarding
+    ///                 CA name matching in CRL.
     /// \param profile  The security profile to use for the verification.
-    /// \param cn       The expected Common Name. This may be \c NULL if the
-    ///                 CN need not be verified.
+    /// \param cn       The expected Common Name or reference identifier.
+    ///                 This may be \c NULL if the CN need not be verified.
+    ///                 Otherwise, must be a DNS hostname, an IP address, or a URI.
+    ///                 See note on mbedtls_x509_crt_verify() for expected formats
+    ///                 and matching rules.
+    ///                 If this input is not in the expected format or not one of the
+    ///                 supported types, the behaviour is unspecified.
     /// \param flags    The address at which to store the result of the verification.
     ///                 If the verification couldn't be completed, the flag value is
     ///                 set to (uint32_t) -1.
@@ -20802,18 +21051,25 @@ unsafe extern "C" {
     ) -> ::core::ffi::c_int;
 }
 unsafe extern "C" {
-    /// \brief          Restartable version of \c mbedtls_crt_verify_with_profile()
+    /// \brief          Restartable version of \c mbedtls_x509_crt_verify_with_profile()
     ///
-    /// \note           Performs the same job as \c mbedtls_crt_verify_with_profile()
+    /// \note           Performs the same job as \c mbedtls_x509_crt_verify_with_profile()
     ///                 but can return early and restart according to the limit
     ///                 set with \c mbedtls_ecp_set_max_ops() to reduce blocking.
     ///
     /// \param crt      The certificate chain to be verified.
     /// \param trust_ca The list of trusted CAs.
     /// \param ca_crl   The list of CRLs for trusted CAs.
+    ///                 See the warning on mbedtls_x509_crt_is_revoked() regarding
+    ///                 CA name matching in CRL.
     /// \param profile  The security profile to use for the verification.
-    /// \param cn       The expected Common Name. This may be \c NULL if the
-    ///                 CN need not be verified.
+    /// \param cn       The expected Common Name or reference identifier.
+    ///                 This may be \c NULL if the CN need not be verified.
+    ///                 Otherwise, must be a DNS hostname, an IP address, or a URI.
+    ///                 See note on mbedtls_x509_crt_verify() for expected formats
+    ///                 and matching rules.
+    ///                 If this input is not in the expected format or not one of the
+    ///                 supported types, the behaviour is unspecified.
     /// \param flags    The address at which to store the result of the verification.
     ///                 If the verification couldn't be completed, the flag value is
     ///                 set to (uint32_t) -1.
@@ -20823,7 +21079,7 @@ unsafe extern "C" {
     /// \param rs_ctx   The restart context to use. This may be set to \c NULL
     ///                 to disable restartable ECC.
     ///
-    /// \return         See \c mbedtls_crt_verify_with_profile(), or
+    /// \return         See \c mbedtls_x509_crt_verify_with_profile(), or
     /// \return         #MBEDTLS_ERR_ECP_IN_PROGRESS if maximum number of
     ///                 operations was reached: see \c mbedtls_ecp_set_max_ops().
     pub fn mbedtls_x509_crt_verify_restartable(
@@ -20925,6 +21181,20 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     /// \brief          Verify the certificate revocation status
+    ///
+    /// \warning        A certificate is only considerd to be revoked if its
+    ///                 issuer name matches an entry in the CRL. Mbed TLS
+    ///                 does not fully normalize the names before comparing
+    ///                 them. It ignores the ASN.1 type (e.g. a PrintableString
+    ///                 can match an UTF8String), and it compares ASCII characters
+    ///                 case-insensitively, but no other normalization is done.
+    ///                 Thus, for example, the following do not match:
+    ///                 - `AUTORITÉ` vs `autorité`
+    ///                   (case insensitivity is restricted to ASCII letters);
+    ///                 - `"autorite\u0301"` vs `"autorit\u00e9"`
+    ///                   (no Unicode canonicalization);
+    ///                 - `two__words` vs `two_words` where `_` is a space
+    ///                   (no space folding).
     ///
     /// \param crt      a certificate to be verified
     /// \param crl      the CRL to verify against
@@ -21895,6 +22165,7 @@ unsafe extern "C" {
     ///                  Bytes written on success. This must not be \c NULL.
     /// \param buf       The buffer to write the generated shared key to. This
     ///                  must be a writable buffer of size \p blen Bytes.
+    ///                  A sufficient size is given by #MBEDTLS_ECP_MAX_BYTES.
     /// \param blen      The length of the destination buffer \p buf in Bytes.
     /// \param f_rng     The RNG function to use. This must not be \c NULL.
     /// \param p_rng     The RNG context. This may be \c NULL if \p f_rng
@@ -22199,8 +22470,10 @@ pub struct mbedtls_ssl_session {
     pub private_id_len: usize,
     ///< session identifier
     pub private_id: [::core::ffi::c_uchar; 32usize],
-    ///< the master secret
-    pub private_master: [::core::ffi::c_uchar; 48usize],
+    /// The session secret:
+    ///  - TLS 1.2: the master secret (MBEDTLS_SSL_SESSION_SECRET_LEN bytes)
+    ///  - TLS 1.3: the resumption key (resumption_key_len bytes)
+    pub private_secret: [::core::ffi::c_uchar; 48usize],
     ///< peer X.509 cert chain
     pub private_peer_cert: *mut mbedtls_x509_crt,
     ///<  verification result
@@ -22215,9 +22488,9 @@ pub struct mbedtls_ssl_session {
     pub private_ticket_age_add: u32,
     ///< Ticket flags
     pub private_ticket_flags: u8,
-    ///< resumption_key length
+    ///< resumption key length
     pub private_resumption_key_len: u8,
-    pub private_resumption_key: [::core::ffi::c_uchar; 48usize],
+    pub private_resumption_key_unused: [::core::ffi::c_uchar; 48usize],
     ///< host name binded with tickets
     pub private_hostname: *mut ::core::ffi::c_char,
     ///< flag for EtM activation
@@ -22910,6 +23183,13 @@ unsafe extern "C" {
     /// the right time(s), which may not be obvious, while REQUIRED always perform
     /// the verification as soon as possible. For example, REQUIRED was protecting
     /// against the "triple handshake" attack even before it was found.
+    ///
+    /// \note           This setting is part of the peer
+    ///                 certificate-authentication context. For more information, see
+    ///                 the documentation of \c mbedtls_ssl_set_session()
+    ///                 (client-side) or
+    ///                 \c mbedtls_ssl_conf_session_cache() and
+    ///                 \c mbedtls_ssl_conf_session_tickets_cb() (server-side).
     pub fn mbedtls_ssl_conf_authmode(conf: *mut mbedtls_ssl_config, authmode: ::core::ffi::c_int);
 }
 unsafe extern "C" {
@@ -22922,6 +23202,13 @@ unsafe extern "C" {
     ///
     /// \note           For per context callbacks and contexts, please use
     ///                 mbedtls_ssl_set_verify() instead.
+    ///
+    /// \note           This callback is part of the peer
+    ///                 certificate-authentication context. For more information, see
+    ///                 the documentation of \c mbedtls_ssl_set_session()
+    ///                 (client-side) or
+    ///                 \c mbedtls_ssl_conf_session_cache() and
+    ///                 \c mbedtls_ssl_conf_session_tickets_cb() (server-side).
     ///
     /// \param conf     The SSL configuration to use.
     /// \param f_vrfy   The verification callback to use during CRT verification.
@@ -23021,7 +23308,7 @@ unsafe extern "C" {
 }
 unsafe extern "C" {
     /// \brief             Configure the use of the Connection ID (CID)
-    ///                    extension in the next handshake.
+    ///                    extension in subsequent handshakes.
     ///
     ///                    Reference: RFC 9146 (or draft-ietf-tls-dtls-connection-id-05
     ///                    https://tools.ietf.org/html/draft-ietf-tls-dtls-connection-id-05
@@ -23042,7 +23329,7 @@ unsafe extern "C" {
     ///                    headers of outgoing messages.
     ///
     ///                    This API enables or disables the use of the CID extension
-    ///                    in the next handshake and sets the value of the CID to
+    ///                    in subsequent handshakes and sets the value of the CID to
     ///                    be used for incoming messages.
     ///
     /// \param ssl         The SSL context to configure. This must be initialized.
@@ -23073,11 +23360,11 @@ unsafe extern "C" {
     ///                    successful call to this function to run the handshake.
     ///
     /// \note              This call cannot guarantee that the use of the CID
-    ///                    will be successfully negotiated in the next handshake,
+    ///                    will be successfully negotiated in subsequent handshakes,
     ///                    because the peer might not support it. Specifically:
     ///                    - On the Client, enabling the use of the CID through
-    ///                      this call implies that the `ClientHello` in the next
-    ///                      handshake will include the CID extension, thereby
+    ///                      this call implies that the `ClientHello` in subsequent
+    ///                      handshakes will include the CID extension, thereby
     ///                      offering the use of the CID to the server. Only if
     ///                      the `ServerHello` contains the CID extension, too,
     ///                      the CID extension will actually be put to use.
@@ -23100,7 +23387,7 @@ unsafe extern "C" {
     ///                    Mbed TLS.
     ///
     /// \return            \c 0 on success. In this case, the CID configuration
-    ///                    applies to the next handshake.
+    ///                    applies to subsequent handshakes.
     /// \return            A negative error code on failure.
     pub fn mbedtls_ssl_set_cid(
         ssl: *mut mbedtls_ssl_context,
@@ -23240,6 +23527,12 @@ unsafe extern "C" {
     ///                 as opposed to an SSL configuration.
     ///                 If mbedtls_ssl_conf_verify() and mbedtls_ssl_set_verify()
     ///                 are both used, mbedtls_ssl_set_verify() takes precedence.
+    ///
+    /// \note           On a server, this callback is part of the client
+    ///                 certificate-authentication context. When session resumption
+    ///                 is enabled, see the documentation of
+    ///                 \c mbedtls_ssl_conf_session_cache() and
+    ///                 \c mbedtls_ssl_conf_session_tickets_cb().
     ///
     /// \param ssl      The SSL context to use.
     /// \param f_vrfy   The verification callback to use during CRT verification.
@@ -23414,6 +23707,30 @@ unsafe extern "C" {
     ///
     /// \note            On client, use \c mbedtls_ssl_conf_session_tickets().
     ///
+    /// \warning         If a server uses session tickets with client
+    ///                  authentication, tickets must only be accepted for resumption
+    ///                  under the same client authentication context under which
+    ///                  they were issued. If the client authentication context is
+    ///                  modified, the application must invalidate tickets issued
+    ///                  under the previous context. Otherwise, a session
+    ///                  established under one authentication context could be
+    ///                  resumed under a different one. For the definition of the
+    ///                  client authentication context, see
+    ///                  docs/architecture/authentication-and-resumption.md.
+    ///
+    /// \note            To invalidate previously issued tickets, the ticket
+    ///                  callback context must be reset using the ticket
+    ///                  implementation's free, init and setup functions, so the
+    ///                  ticket parsing callback no longer accepts tickets issued
+    ///                  under the previous client authentication context. For
+    ///                  \c mbedtls_ssl_ticket_context, these functions are
+    ///                  \c mbedtls_ssl_ticket_free(),
+    ///                  \c mbedtls_ssl_ticket_init() and
+    ///                  \c mbedtls_ssl_ticket_setup(). Ticket-key rotation is not
+    ///                  necessarily sufficient for this purpose: normal key
+    ///                  rotation can preserve the ability to decrypt recent
+    ///                  tickets.
+    ///
     /// \param conf      SSL configuration context
     /// \param f_ticket_write    Callback for writing a ticket
     /// \param f_ticket_parse    Callback for parsing a ticket
@@ -23422,6 +23739,28 @@ unsafe extern "C" {
         conf: *mut mbedtls_ssl_config,
         f_ticket_write: mbedtls_ssl_ticket_write_t,
         f_ticket_parse: mbedtls_ssl_ticket_parse_t,
+        p_ticket: *mut ::core::ffi::c_void,
+    );
+}
+unsafe extern "C" {
+    /// \brief           Set the SSL session ticket context for the current
+    ///                  handshake (server only).
+    ///
+    /// \note            This function should only be called inside the SNI callback,
+    ///                  i.e. the function passed to \c mbedtls_ssl_conf_sni().
+    ///
+    /// \note            If not equal to \c NULL, the ticket context \p p_ticket
+    ///                  takes precedence for the current handshake over the one
+    ///configured with \c mbedtls_ssl_conf_session_tickets_cb().
+    ///                  The configured ticket callbacks are unchanged.
+    ///                  Passing \c NULL clears the session ticket context for the
+    ///                  current handshake, so the configured ticket context is used.
+    ///
+    /// \param ssl       SSL context passed to the SNI callback.
+    /// \param p_ticket  Context passed to the session ticket callbacks. It must
+    ///                  remain valid until the current handshake completes.
+    pub fn mbedtls_ssl_set_hs_session_ticket_context(
+        ssl: *mut mbedtls_ssl_context,
         p_ticket: *mut ::core::ffi::c_void,
     );
 }
@@ -23671,8 +24010,8 @@ unsafe extern "C" {
     ///                 The get callback is called once during the initial handshake
     ///                 to enable session resuming. The get function has the
     ///                 following parameters: (void *parameter, mbedtls_ssl_session *session)
-    ///                 If a valid entry is found, it should fill the master of
-    ///                 the session object with the cached values and return 0,
+    ///                 If a valid entry is found, it should fill the session
+    ///                 object with the cached values and return 0,
     ///                 return 1 otherwise. Optionally peer_cert can be set as well
     ///                 if it is properly present in cache entry.
     ///
@@ -23688,6 +24027,26 @@ unsafe extern "C" {
     ///                 an entry is still valid in the future. Return 0 if
     ///                 successfully cached, return 1 otherwise.
     ///
+    /// \warning        If a server uses a session cache with client authentication,
+    ///                 the cache must only be used to resume sessions under the same
+    ///                 client authentication context under which the sessions were
+    ///                 established. If the client authentication context is modified,
+    ///                 the application must reset the session cache. Otherwise, a
+    ///                 session established under one authentication context could be
+    ///                 resumed under a different one. For the definition of the
+    ///                 client authentication context, see
+    ///                 docs/architecture/authentication-and-resumption.md.
+    ///
+    /// \note           To reset the session cache, the cache callback context must
+    ///                 be reset using the cache implementation's free and init
+    ///                 functions, so the session get callback no longer
+    ///                 returns sessions established under the previous client
+    ///                 authentication context. An
+    ///                 \c mbedtls_ssl_cache_context is reset by calling
+    ///                 \c mbedtls_ssl_cache_free(), followed by
+    ///                 \c mbedtls_ssl_cache_init(), and then reapplying any cache
+    ///                 options such as the timeout and maximum number of entries.
+    ///
     /// \param conf           SSL configuration
     /// \param p_cache        parameter (context) for both callbacks
     /// \param f_get_cache    session get callback
@@ -23697,6 +24056,28 @@ unsafe extern "C" {
         p_cache: *mut ::core::ffi::c_void,
         f_get_cache: mbedtls_ssl_cache_get_t,
         f_set_cache: mbedtls_ssl_cache_set_t,
+    );
+}
+unsafe extern "C" {
+    /// \brief          Set the session cache callback context for the current
+    ///                 handshake (server only).
+    ///
+    /// \note           This function should only be called inside the SNI callback,
+    ///                 i.e. the function passed to \c mbedtls_ssl_conf_sni().
+    ///
+    /// \note           If not equal to \c NULL, the cache context \p p_cache
+    ///                 takes precedence for the current handshake over the one
+    ///                 configured with \c mbedtls_ssl_conf_session_cache().
+    ///                 The configured cache callbacks are unchanged.
+    ///                 Passing \c NULL clears the session cache context for the
+    ///                 current handshake, so the configured cache context is used.
+    ///
+    /// \param ssl      SSL context passed to the SNI callback.
+    /// \param p_cache  Context passed to the session cache callbacks. It must
+    ///                 remain valid until the current handshake completes.
+    pub fn mbedtls_ssl_set_hs_session_cache_context(
+        ssl: *mut mbedtls_ssl_context,
+        p_cache: *mut ::core::ffi::c_void,
     );
 }
 unsafe extern "C" {
@@ -23722,6 +24103,14 @@ unsafe extern "C" {
     ///                 If session tickets are disabled, a call to this function
     ///                 with a TLS 1.3 session, will not have any effect on the next
     ///                 handshake for the SSL context \p ssl.
+    ///
+    /// \warning        When using session resumption on a client, an application
+    ///                 must only load a session under the same server-authentication
+    ///                 context under which the session was established. If the
+    ///                 server-authentication context changes, the application must
+    ///                 stop using sessions established under the previous context.
+    ///                 For the definition of the server-authentication context, see
+    ///                 docs/architecture/authentication-and-resumption.md.
     ///
     /// \param ssl      The SSL context representing the connection which should
     ///                 be attempted to be setup using session resumption. This
@@ -23755,6 +24144,27 @@ unsafe extern "C" {
     ///                 before resuming them with mbedtls_ssl_set_session().
     ///                 On server, this can be used for alternative implementations
     ///                 of session cache or session tickets.
+    ///
+    /// \warning        The serialized data contains highly sensitive material,
+    ///                 including a resumption key (TLS 1.3) or the master secret
+    ///                 (TLS 1.2) from which the session's traffic keys are derived.
+    ///
+    ///                 The serialized data is not cryptographically protected.
+    ///                 It is the responsibility of the user of the
+    ///                 mbedtls_ssl_session_save() and
+    ///                 mbedtls_ssl_session_load() APIs to ensure both its
+    ///                 confidentiality and integrity while stored or transported.
+    ///
+    ///                 A breach of confidentiality could result in full compromise
+    ///                 of the associated TLS session, including loss of
+    ///                 confidentiality and integrity of past and future
+    ///                 application data protected under that session.
+    ///
+    ///                 A breach of integrity may allow modification of the
+    ///                 serialized data prior to restoration. As it represents
+    ///                 trusted internal context, tampering could potentially result
+    ///                 in arbitrary code execution or other severe compromise of
+    ///                 the hosting process.
     ///
     /// \warning        If a peer certificate chain is associated with the session,
     ///                 the serialized state will only contain the peer's
@@ -23794,6 +24204,19 @@ unsafe extern "C" {
     ///                 of session cache or session tickets.
     ///
     /// \see            mbedtls_ssl_session_load()
+    ///
+    /// \warning        The serialized data contains highly sensitive material,
+    ///                 including a resumption key (TLS 1.3) or the master secret
+    ///                 (TLS 1.2) from which the session's traffic keys are derived.
+    ///
+    ///                 The serialized data is not cryptographically protected.
+    ///                 It is the responsibility of the user of the
+    ///                 mbedtls_ssl_session_save() and
+    ///                 mbedtls_ssl_session_load() APIs to ensure both its
+    ///                 confidentiality and integrity while stored or transported.
+    ///
+    ///                 See the mbedtls_ssl_session_load() documentation for
+    ///                 additional information.
     ///
     /// \param session  The session structure to be saved.
     /// \param buf      The buffer to write the serialized data to. It must be a
@@ -23956,7 +24379,14 @@ unsafe extern "C" {
     ///
     /// \note           The restrictions are enforced for all certificates in the
     ///                 chain. However, signatures in the handshake are not covered
-    ///                 by this setting but by \b mbedtls_ssl_conf_sig_hashes().
+    ///                 by this setting but by \c mbedtls_ssl_conf_sig_hashes().
+    ///
+    /// \note           This profile is part of the peer
+    ///                 certificate-authentication context. For more information, see
+    ///                 the documentation of \c mbedtls_ssl_set_session()
+    ///                 (client-side) or
+    ///                 \c mbedtls_ssl_conf_session_cache() and
+    ///                 \c mbedtls_ssl_conf_session_tickets_cb() (server-side).
     ///
     /// \param conf     SSL configuration
     /// \param profile  Profile to use
@@ -23971,6 +24401,13 @@ unsafe extern "C" {
     /// \note           See \c mbedtls_x509_crt_verify() for notes regarding the
     ///                 parameters ca_chain (maps to trust_ca for that function)
     ///                 and ca_crl.
+    ///
+    /// \note           The trusted CA chain and CRLs are part of the peer
+    ///                 certificate-authentication context. For more information, see
+    ///                 the documentation of \c mbedtls_ssl_set_session()
+    ///                 (client-side) or
+    ///                 \c mbedtls_ssl_conf_session_cache() and
+    ///                 \c mbedtls_ssl_conf_session_tickets_cb() (server-side).
     ///
     /// \param conf     SSL configuration
     /// \param ca_chain trusted CA chain (meaning all fully trusted top-level CAs)
@@ -24037,6 +24474,11 @@ unsafe extern "C" {
     ///
     /// \note           A PSK set by \c mbedtls_ssl_set_hs_psk() in the PSK callback
     ///                 takes precedence over a PSK configured by this function.
+    ///
+    /// \note           On a server, this PSK is part of the PSK-authentication
+    ///                 context. When session resumption is enabled, see the
+    ///                 documentation of \c mbedtls_ssl_conf_session_cache() and
+    ///                 \c mbedtls_ssl_conf_session_tickets_cb().
     ///
     /// \param conf     The SSL configuration to register the PSK with.
     /// \param psk      The pointer to the pre-shared key to use.
@@ -24113,6 +24555,11 @@ unsafe extern "C" {
     ///                 function, you don't need to set a PSK using
     ///                 \c mbedtls_ssl_conf_psk() or
     ///                 \c mbedtls_ssl_conf_psk_opaque()).
+    ///
+    /// \note           On a server, this callback is part of the PSK-authentication
+    ///                 context. When session resumption is enabled, see the
+    ///                 documentation of \c mbedtls_ssl_conf_session_cache() and
+    ///                 \c mbedtls_ssl_conf_session_tickets_cb().
     ///
     /// \param conf     The SSL configuration to register the callback with.
     /// \param f_psk    The callback for selecting and setting the PSK based
@@ -24216,7 +24663,12 @@ unsafe extern "C" {
     pub fn mbedtls_ssl_conf_groups(conf: *mut mbedtls_ssl_config, groups: *const u16);
 }
 unsafe extern "C" {
-    /// \brief          Configure allowed signature algorithms for use in TLS
+    /// \brief          Configure allowed signature algorithms for use in TLS key
+    ///                 exchange.
+    ///
+    /// \note           This only covers signature algorithms used in the key
+    ///                 exchange. To also enforce restrictions in certificate verification
+    ///                 refer to \c mbedtls_ssl_conf_cert_profile().
     ///
     /// \param conf     The SSL configuration to use.
     /// \param sig_algs List of allowed IANA values for TLS 1.3 signature algorithms,
@@ -24360,6 +24812,25 @@ unsafe extern "C" {
     ///                 authentication mode with \c mbedtls_ssl_set_hs_authmode(),
     ///                 then must return 0. If no matching name is found, the
     ///                 callback may return non-zero to abort the handshake.
+    ///
+    /// \note           In a TLS 1.3 handshake involving a HelloRetryRequest, this
+    ///                 callback is invoked for each ClientHello containing the
+    ///                 same ServerName extension, and may therefore be invoked
+    ///                 twice with the same hostname. If the ServerName in the
+    ///                 second ClientHello is inconsistent with the first ClientHello,
+    ///                 the callback is not invoked again and the handshake is aborted.
+    ///
+    /// \note           On a server, this callback may select or modify the client
+    ///                 certificate-authentication context for the current handshake,
+    ///                 for example by calling \c mbedtls_ssl_set_hs_ca_chain() or
+    ///                 \c mbedtls_ssl_set_hs_authmode(). When session resumption is
+    ///                 enabled, the callback may also use
+    ///                 \c mbedtls_ssl_set_hs_session_cache_context() and
+    ///                 \c mbedtls_ssl_set_hs_session_ticket_context() to select the
+    ///                 session cache and session-ticket contexts for the current
+    ///                 handshake. See the documentation of
+    ///                 \c mbedtls_ssl_conf_session_cache() and
+    ///                 \c mbedtls_ssl_conf_session_tickets_cb().
     ///
     /// \param conf     SSL configuration
     /// \param f_sni    verification function
@@ -24887,6 +25358,12 @@ unsafe extern "C" {
     ///                 session. If session tickets are disabled, exported sessions
     ///                 cannot be used to resume a TLS 1.3 session.
     ///
+    /// \note           When using session resumption on a client, the application
+    ///                 must store each exported session together with the
+    ///                 server-authentication context under which it was established,
+    ///                 and only resume the session under the same context. See
+    ///                 docs/architecture/authentication-and-resumption.md.
+    ///
     /// \return         \c 0 if successful. In this case, \p session can be used for
     ///                 session resumption by passing it to mbedtls_ssl_set_session(),
     ///                 and serialized for storage via mbedtls_ssl_session_save().
@@ -24932,6 +25409,9 @@ unsafe extern "C" {
     ///                 enabled on server (see mbedtls_ssl_conf_early_data()
     ///                 documentation). You must call mbedtls_ssl_read_early_data()
     ///                 to read the early data before resuming the handshake.
+    /// \return         #MBEDTLS_ERR_SSL_WAITING_SERVER_HELLO_RENEGO if application data was received
+    ///                 while the client was waiting for the ServerHello during renegotiation. Call
+    ///                 mbedtls_ssl_read() to consume the pending data before continuing renegotiation.
     /// \return         Another SSL error code - in this case you must stop using
     ///                 the context (see below).
     ///
@@ -24941,6 +25421,8 @@ unsafe extern "C" {
     ///                 #MBEDTLS_ERR_SSL_WANT_WRITE,
     ///                 #MBEDTLS_ERR_SSL_ASYNC_IN_PROGRESS or
     ///                 #MBEDTLS_ERR_SSL_CRYPTO_IN_PROGRESS or
+    ///                 #MBEDTLS_ERR_SSL_WAITING_SERVER_HELLO_RENEGO
+    ///                 (on the client side only) or
     ///                 #MBEDTLS_ERR_SSL_RECEIVED_NEW_SESSION_TICKET or
     ///                 #MBEDTLS_ERR_SSL_RECEIVED_EARLY_DATA,
     ///                 you must stop using the SSL context for reading or writing,
@@ -24974,13 +25456,6 @@ unsafe extern "C" {
     ///                 supported with some limitations (those limitations do
     ///                 not apply to DTLS, where defragmentation is fully
     ///                 supported):
-    ///                 - On an Mbed TLS server that only accepts TLS 1.2,
-    ///                   the initial ClientHello message must not be fragmented.
-    ///                   A TLS 1.2 ClientHello may be fragmented if the server
-    ///                   also accepts TLS 1.3 connections (meaning
-    ///                   that #MBEDTLS_SSL_PROTO_TLS1_3 enabled, and the
-    ///                   accepted versions have not been restricted with
-    ///                   mbedtls_ssl_conf_max_tls_version() or the like).
     ///                 - The first fragment of a handshake message must be
     ///                   at least 4 bytes long.
     ///                 - Non-handshake records must not be interleaved between
@@ -25017,6 +25492,8 @@ unsafe extern "C" {
     ///                 #MBEDTLS_ERR_SSL_WANT_READ, #MBEDTLS_ERR_SSL_WANT_WRITE,
     ///                 #MBEDTLS_ERR_SSL_ASYNC_IN_PROGRESS,
     ///                 #MBEDTLS_ERR_SSL_CRYPTO_IN_PROGRESS or
+    ///                 #MBEDTLS_ERR_SSL_WAITING_SERVER_HELLO_RENEGO
+    ///                 (on the client side only) or
     ///                 #MBEDTLS_ERR_SSL_RECEIVED_NEW_SESSION_TICKET or
     ///                 #MBEDTLS_ERR_SSL_RECEIVED_EARLY_DATA, you must stop using
     ///                 the SSL context for reading or writing, and either free it
@@ -25041,7 +25518,9 @@ unsafe extern "C" {
     /// \warning        If this function returns something other than \c 0,
     ///                 #MBEDTLS_ERR_SSL_WANT_READ, #MBEDTLS_ERR_SSL_WANT_WRITE,
     ///                 #MBEDTLS_ERR_SSL_ASYNC_IN_PROGRESS or
-    ///                 #MBEDTLS_ERR_SSL_CRYPTO_IN_PROGRESS, you must stop using
+    ///                 #MBEDTLS_ERR_SSL_CRYPTO_IN_PROGRESS or
+    ///                 #MBEDTLS_ERR_SSL_WAITING_SERVER_HELLO_RENEGO
+    ///                 (on the client side only), you must stop using
     ///                 the SSL context for reading or writing, and either free it
     ///                 or call \c mbedtls_ssl_session_reset() on it before
     ///                 re-using it for a new connection; the current connection
@@ -25188,6 +25667,9 @@ unsafe extern "C" {
     ///                 enabled on server (see mbedtls_ssl_conf_early_data()
     ///                 documentation). You must call mbedtls_ssl_read_early_data()
     ///                 to read the early data before resuming the handshake.
+    /// \return         #MBEDTLS_ERR_SSL_WAITING_SERVER_HELLO_RENEGO if application data was received
+    ///                 while the client was waiting for the ServerHello during renegotiation. Call
+    ///                 mbedtls_ssl_read() to consume the pending data before continuing renegotiation.
     /// \return         Another SSL error code - in this case you must stop using
     ///                 the context (see below).
     ///
@@ -25197,6 +25679,8 @@ unsafe extern "C" {
     ///                 #MBEDTLS_ERR_SSL_WANT_WRITE,
     ///                 #MBEDTLS_ERR_SSL_ASYNC_IN_PROGRESS,
     ///                 #MBEDTLS_ERR_SSL_CRYPTO_IN_PROGRESS or
+    ///                 #MBEDTLS_ERR_SSL_WAITING_SERVER_HELLO_RENEGO
+    ///                 (on the client side only) or
     ///                 #MBEDTLS_ERR_SSL_RECEIVED_NEW_SESSION_TICKET or
     ///                 #MBEDTLS_ERR_SSL_RECEIVED_EARLY_DATA,
     ///                 you must stop using the SSL context for reading or writing,
@@ -25276,6 +25760,19 @@ unsafe extern "C" {
     ///
     /// \see            mbedtls_ssl_context_load()
     ///
+    /// \warning        The serialized data contains highly sensitive material,
+    ///                 including the master secret from which the session's traffic
+    ///                 keys are derived.
+    ///
+    ///                 The serialized data is not cryptographically protected.
+    ///                 It is the responsibility of the user of the
+    ///                 mbedtls_ssl_context_save() and
+    ///                 mbedtls_ssl_context_load() APIs to ensure both its
+    ///                 confidentiality and integrity while stored or transported.
+    ///
+    ///                 See the mbedtls_ssl_context_load() documentation for
+    ///                 additional information.
+    ///
     /// \note           The serialized data only contains the data that is
     ///                 necessary to resume the connection: negotiated protocol
     ///                 options, session identifier, keys, etc.
@@ -25342,6 +25839,27 @@ unsafe extern "C" {
     ///                 serialized data that was loaded. Loading the same data in
     ///                 more than one context would cause severe security failures
     ///                 including but not limited to loss of confidentiality.
+    ///
+    /// \warning        The serialized data contains highly sensitive material,
+    ///                 including the master secret from which the session's traffic
+    ///                 keys are derived.
+    ///
+    ///                 The serialized data is not cryptographically protected.
+    ///                 It is the responsibility of the user of the
+    ///                 mbedtls_ssl_context_save() and
+    ///                 mbedtls_ssl_context_load() APIs to ensure both its
+    ///                 confidentiality and integrity while stored or transported.
+    ///
+    ///                 A breach of confidentiality could result in full compromise
+    ///                 of the associated TLS session, including loss of
+    ///                 confidentiality and integrity of past and future
+    ///                 application data protected under that session.
+    ///
+    ///                 A breach of integrity may allow modification of the
+    ///                 serialized data prior to restoration. As it represents
+    ///                 trusted internal context, tampering could potentially result
+    ///                 in arbitrary code execution or other severe compromise of
+    ///                 the hosting process.
     ///
     /// \note           Before calling this function, the SSL context must be
     ///                 prepared in one of the two following ways. The first way is
@@ -26563,6 +27081,34 @@ unsafe extern "C" {
     /// \brief       Read a buffer for PEM information and store the resulting
     ///              data into the specified context buffers.
     ///
+    /// \warning     PEM decryption is inherently prone to oracle attacks.
+    ///              If an adversary can submit arbitrary ciphertexts and
+    ///              can observe whether they are accepted or rejected,
+    ///              the adversary may be able to decrypt ciphertexts without
+    ///              knowing the password. Furthermore, this function is
+    ///              not constant-time, which improves the adversary's
+    ///              efficiency. (Note also that subsequent processing after
+    ///              decryption is likely to improve the adversary's efficiency
+    ///              as well.)
+    ///              Therefore, PEM decryption should only be used in
+    ///              environments where the ciphertext comes from a trusted
+    ///              source (for example, a storage medium that may be stolen
+    ///              but is not at risk of silent modifications by an attacker).
+    ///
+    /// \warning     PEM encryption uses an obsolete password protection
+    ///              mechanism that makes brute force attack fast.
+    ///              Therefore, the password used for encryption should be
+    ///              a sufficiently long, randomly generated string.
+    ///
+    /// \note        To encrypt private keys, we recommend PKCS8 encryption, which
+    ///              is supported by TF-PSA-Crypto's PK module, is a
+    ///              significant improvement on the weaknesses of PEM encryption,
+    ///              and works equally well with PEM and binary (DER) encoding.
+    ///
+    /// \deprecated  Encrypted PEM (with a non-null password) is deprecated, and
+    ///              should only be used to access legacy data in environemnts
+    ///              where it is safe.
+    ///
     /// \param ctx       context to use
     /// \param header    header string to seek and expect
     /// \param footer    footer string to seek and expect
@@ -26574,10 +27120,6 @@ unsafe extern "C" {
     ///                  MBEDTLS_ERR_PEM_BAD_INPUT_DATA or
     ///                  MBEDTLS_ERR_PEM_NO_HEADER_FOOTER_PRESENT, use_len is
     ///                  the length to skip.
-    ///
-    /// \note            Attempts to check password correctness by verifying if
-    ///                  the decrypted text starts with an ASN.1 sequence of
-    ///                  appropriate length
     ///
     /// \note            \c mbedtls_pem_free must be called on PEM context before
     ///                  the PEM context can be reused in another call to
@@ -26835,6 +27377,9 @@ unsafe extern "C" {
     /// \note           This function internally calculates the hash on the supplied
     ///                 plain data for signature verification.
     ///
+    /// \note           For limitation on the supported hash algorithms, please refer
+    ///                 to the note at the top of this document.
+    ///
     /// \return         0 if the signature verifies, or a negative error code on failure.
     pub fn mbedtls_pkcs7_signed_data_verify(
         pkcs7: *mut mbedtls_pkcs7,
@@ -26864,6 +27409,9 @@ unsafe extern "C" {
     ///
     /// \note           This function is different from mbedtls_pkcs7_signed_data_verify()
     ///                 in that it is directly passed the hash of the data.
+    ///
+    /// \note           For limitation on the supported hash algorithms, please refer
+    ///                 to the note at the top of this document.
     ///
     /// \return         0 if the signature verifies, or a negative error code on failure.
     pub fn mbedtls_pkcs7_signed_hash_verify(
