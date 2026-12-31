@@ -91,6 +91,8 @@ where
     ///
     /// # Returns
     /// - 0 if verification succeeded
+    /// - `0xFFFFFFFF` before the handshake (0 with MbedTLS older than 3.6.6, which
+    ///   an older ESP-IDF can have)
     /// - A bitmask of verification failure flags otherwise
     ///
     /// NOTE: This function should be called only after a `connect()` call.
