@@ -441,7 +441,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    needs: build-esp-idf
+    # Not `build-esp-idf`: ESP-IDF has its own MbedTLS and does not use these libraries
+    needs: build-mcu
     # TODO: Currently GitHub doesn't allow pushing to a forked repo's branch when running an action on a PR to upstream.
     if: |
       github.event.pull_request.head.repo.full_name == github.repository &&
